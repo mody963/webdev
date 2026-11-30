@@ -1,0 +1,18 @@
+### 1. Register a new user (expect 201 Created)
+POST http://localhost:3000/api/auth/register
+Content-Type: application/json
+
+{
+  "name": "Mo",
+  "email": "mo@zetsel.club",
+  "password": "SuperSecretPassword123"
+}
+
+### 2. Login with that user (expect 200 OK + JWT token)
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "mo@zetsel.club",
+  "password": "SuperSecretPassword123"
+}
