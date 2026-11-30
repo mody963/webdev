@@ -11,11 +11,11 @@ export class TransferRequest {
     id!: number;
 
     @Column("integer")
-    bagId!: number;
+    bagId!: number; // moduleren. relatie is OnetoOne
 
     @Column("integer")
-    senderId!: number;
+    senderId!: number; // relatie naar user manytomany
 
     @Column("integer")
-    recipientId!: number;
+    recipientId!: number; // relatie naar user manytomany
 }
