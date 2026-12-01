@@ -1,3 +1,4 @@
+
 import type { Request, Response } from 'express';
 import { AppDataSource } from "../data-source.js";
 import { GroupOrder} from "../models/GroupOrder.js";
@@ -9,16 +10,48 @@ const groupOrderRepository = AppDataSource.getRepository(GroupOrder);
 const shareRepository = AppDataSource.getRepository(GroupOrderShare);
 const userRepository = AppDataSource.getRepository(User);
 
+async function updateOrderStatuses() {
 
+
+    // yyyy-mm-dd (net zoals bij de closing date)
+    const today = new Date().toISOString().split("T")[0]!;
+
+    const orders = await groupOrderRepository.find({where: { status: "open" }, relations: { shares: true }});
+
+    for (const order of orders) {
+
+        if (order.closingDate <= today) {
+
+            // hoeveel heid gram van de openstaande dingen optellen. 
+            const totalGrams = (order.shares || []).reduce((total, share) => total + share.grams, 0);
+
+            if (totalGrams >= order.minimumGrams) 
+                {
+                    order.status = "placed";
+                } 
+            else 
+                {
+                    order.status = "failed";
+                }
+
+            await groupOrderRepository.update(
+                { id: order.id, status: "open" },
+                { status: order.status }
+            );
+        }
+    }
+}
 
 async function showGroupOrders(req: Request, res: Response) {
     // haalt de grouporders op uit de db met .find() beetje t zelfde als SELECT * FROM group_order
+    await updateOrderStatuses();
     const groupOrders = await groupOrderRepository.find({ relations:{shares:{member:true}}});
     res.render("group-orders", { groupOrders });
 }
 
 async function showSinglleGroupOrder(req: Request, res: Response)
 {
+    await updateOrderStatuses();
     const id = Number(req.params.id);
 
     if (!Number.isInteger(id) || id <= 0)
@@ -70,6 +103,8 @@ async function handleAddGroupOrder(req: Request, res: Response) {
 
 
 async function handleAddShare(req: Request, res: Response) {
+    await updateOrderStatuses();
+
     const orderId = Number(req.params.id);
     const memberId = Number(req.body.memberId);
     const grams = Number(req.body.grams);
@@ -135,4 +170,4 @@ async function handleAddShare(req: Request, res: Response) {
 }
 
 
-export { showGroupOrders, showAddGroupOrderPage, handleAddGroupOrder, showSinglleGroupOrder, handleAddShare};
+export { showGroupOrders, showAddGroupOrderPage, handleAddGroupOrder, showSinglleGroupOrder, handleAddShare, updateOrderStatuses};
