@@ -1,13 +1,15 @@
 import type { Request, Response } from 'express';
 import { AppDataSource } from "../data-source.js";
 import { GroupOrder} from "../models/GroupOrder.js";
-import { User } from "../models/User.js";
 import { GroupOrderShare } from '../models/GroupOrderShare.js';
+import { User } from "../models/User.js";
+
 
 const groupOrderRepository = AppDataSource.getRepository(GroupOrder);
 const shareRepository = AppDataSource.getRepository(GroupOrderShare);
-
 const userRepository = AppDataSource.getRepository(User);
+
+
 
 async function showGroupOrders(req: Request, res: Response) {
     // haalt de grouporders op uit de db met .find() beetje t zelfde als SELECT * FROM group_order
@@ -104,14 +106,13 @@ async function handleAddShare(req: Request, res: Response) {
         return;
     }
 
-    const member = await userRepository.findOne({
-        where: { id: memberId }
-    });
+    const member = await userRepository.findOne({where: { id: memberId }});
 
-    if (!member) {
-        res.status(404).send("Member not found");
-        return;
-    }
+    if (!member)
+        {
+            res.status(404).send("Member not found");
+            return;
+        }
 
     let share = await shareRepository.findOne({
         where: {
@@ -132,7 +133,6 @@ async function handleAddShare(req: Request, res: Response) {
 
     res.redirect(`/grouporder/${orderId}`);
 }
-
 
 
 export { showGroupOrders, showAddGroupOrderPage, handleAddGroupOrder, showSinglleGroupOrder, handleAddShare};

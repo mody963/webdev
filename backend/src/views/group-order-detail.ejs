@@ -23,12 +23,52 @@
     <hr>
     <h2> Shares</h2>
 
-    <% if (groupOrder.shares && groupOrder.shares.length > 0) { %> <% groupOrder.shares.forEach(share => { %> <p> <strong>Member:</strong> <%= share.member?.name %> <strong>Grams:</strong> <%= share.grams %> </p> <% }) %>
+    <% if (groupOrder.shares && groupOrder.shares.length > 0) { %> <% groupOrder.shares.forEach(share => { %> <p> <strong>Member:</strong> <%= share.member?.name %> (ID: <%= share.member?.id %>) <strong>Grams:</strong> <%= share.grams %> </p> <% }) %>
     <% } else { %> <p>No shares yet.</p> <% } %>
 
     <h3>Total grams: <%= (groupOrder.shares || []).reduce((total, share) => total + share.grams, 0) %>/<%= groupOrder.minimumGrams %></h3>
     
     <a href="/grouporder">Back to group orders</a>
+
+
+
+    <hr>
+
+    <% if (groupOrder.status === "open" && groupOrder.closingDate > new Date().toISOString().split("T")[0]) 
+    { %>
+
+        <h2>Add or update your share</h2>
+
+        <form action="/grouporder/<%= groupOrder.id %>/shares" method="POST">
+            <label>Member ID:</label><br>
+
+            <input type="number"
+                name="memberId"
+                min="1"
+                required>
+
+            <br>
+            <br>
+
+            <label>Grams:</label><br>
+
+            <input type="number"
+                name="grams"
+                min="1"
+                required>
+
+            <br><br>
+
+            <button type="submit">Save share</button>
+
+        </form>
+
+    <% } else { %>
+
+        <p>This group order is no longer open.</p>
+
+    <% } %>
+
 
 </body>
 </html>
