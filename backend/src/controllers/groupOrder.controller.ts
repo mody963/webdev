@@ -1,4 +1,3 @@
-
 import type { Request, Response } from 'express';
 import { AppDataSource } from "../data-source.js";
 import { GroupOrder} from "../models/GroupOrder.js";
@@ -169,5 +168,63 @@ async function handleAddShare(req: Request, res: Response) {
     res.redirect(`/grouporder/${orderId}`);
 }
 
+async function handleCancelGroupOrder(req: Request, res: Response) {
+    await updateOrderStatuses();
 
-export { showGroupOrders, showAddGroupOrderPage, handleAddGroupOrder, showSinglleGroupOrder, handleAddShare, updateOrderStatuses};
+    const orderId = Number(req.params.id);
+    const memberId = Number(req.body.memberId);
+
+    if (!Number.isInteger(orderId) || orderId <= 0 || !Number.isInteger(memberId) || memberId <= 0)
+        {
+            res.status(400).send("Invalid ID");
+            return;
+        }
+
+    const groupOrder = await groupOrderRepository.findOne({where: {id: orderId}});
+
+    if (!groupOrder)
+        {
+            res.status(404).send("Group order not found");
+            return;
+        }
+
+    const member = await userRepository.findOne({where: {id: memberId}});
+
+    if (!member)
+        {
+            res.status(404).send("Member not found");
+            return;
+        }
+
+    // Controleerd of de order nog open is
+    const today = new Date().toISOString().split("T")[0]!;
+
+    if (groupOrder.status !== "open" || groupOrder.closingDate <= today)
+        {
+            res.status(400).send("Group order is no longer open");
+            return;
+        }
+
+    // Alleen de starter of committee ding  mag annuleren
+    if (groupOrder.starterId !== member.id && member.role !== "committee")
+        {
+            res.status(403).send("You cannot cancel this order");
+            return;
+        }
+
+    const result = await groupOrderRepository.update(
+        {id: orderId, status: "open"},
+        {status: "cancelled"}
+    );
+
+    if (result.affected === 0)
+        {
+            res.status(409).send("Group order is no longer open");
+            return;
+        }
+
+    res.redirect(`/grouporder/${orderId}`);
+}
+
+
+export { showGroupOrders, showAddGroupOrderPage, handleAddGroupOrder, showSinglleGroupOrder, handleAddShare, updateOrderStatuses, handleCancelGroupOrder};
