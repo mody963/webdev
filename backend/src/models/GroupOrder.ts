@@ -1,6 +1,5 @@
 // net zoals mo de database entery temporery aangemaakt
 // DATABASE ENTITY TEMPORARY
-
 import { Entity, PrimaryGeneratedColumn, Column, OneToMany } from "typeorm";
 import { GroupOrderShare } from "./GroupOrderShare.js";
 
@@ -26,7 +25,7 @@ export class GroupOrder {
     closingDate: string;
 
     @Column("text")
-    status: "open" | "placed" | "failed" | "cancelled";
+    status: "open" | "placed" | "failed" | "cancelled";  // maken van een enum/ model of iets bij status in plaats van hardgecodeerde statussen. 
 
     @OneToMany(() => GroupOrderShare, share => share.groupOrder)
     shares?: GroupOrderShare[];

@@ -4,6 +4,7 @@ import { CuppingScore } from "../models/CuppingScore.js";
 
 import { User } from "../models/User.js";
 import { CoffeeBag } from "../models/CoffeeBag.js";
+import { hashPassword } from "./password.js";
 
 export async function seedTastings() {
   const tastingRepository = AppDataSource.getRepository(Tasting);
@@ -34,37 +35,48 @@ export async function seedTastings() {
 }
 
 export async function seedShelf() {
-    const userRepository = AppDataSource.getRepository(User);
-    const coffeeBagRepository = AppDataSource.getRepository(CoffeeBag);
+  const userRepository = AppDataSource.getRepository(User);
+  const coffeeBagRepository = AppDataSource.getRepository(CoffeeBag);
 
-    const count = await userRepository.count();
+  const count = await userRepository.count();
+  if (count > 0) return;
 
-    if (count > 0) return;
+  const willemPassword = await hashPassword("Password123!");
+  const saraPassword = await hashPassword("Password123!");
 
-    const willem = await userRepository.save({
-        name: "Willem"
-    });
+  const willem = await userRepository.save({
+    name: "Willem",
+    email: "willem@zetsel.club",
+    password_hash: willemPassword,
+    role: "user",
+  });
 
-    const sara = await userRepository.save({
-        name: "Sara"
-    });
+  const sara = await userRepository.save({
+    name: "Sara",
+    email: "sara@zetsel.club",
+    password_hash: saraPassword,
+    role: "user",
+  });
 
-    await coffeeBagRepository.save([
-        {
-            owner: willem,
-            bean: "Geisha",
-            roaster: "Manhattan Coffee",
-            grams: 250,
-            bagFreshness: "Fresh",
-            finished: false
-        },
-        {
-            owner: sara,
-            bean: "Bourbon",
-            roaster: "Bocca",
-            grams: 500,
-            bagFreshness: "Fresh",
-            finished: false
-        }
-    ]);
+  await coffeeBagRepository.save([
+    {
+      owner: willem,
+      bean: "Geisha",
+      roaster: "Manhattan Coffee",
+      grams: 250,
+      bagFreshness: "Fresh",
+      finished: false,
+    },
+    {
+      owner: sara,
+      bean: "Bourbon",
+      roaster: "Bocca",
+      grams: 500,
+      bagFreshness: "Fresh",
+      finished: false,
+    },
+  ]);
+
+  console.log("Seeded Shelf users and coffee bags");
 }
+

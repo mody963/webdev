@@ -4,6 +4,8 @@ import {GroupOrder} from "./GroupOrder.js";
 import { User } from "./User.js";
 
 @Entity()
+
+//  zorgt dat zelfde waarde niet meerdere malen in de db komt. 
 @Unique(["groupOrder", "member"])
 export class GroupOrderShare{
 
@@ -13,9 +15,12 @@ export class GroupOrderShare{
     @Column("integer")
     grams: number;
 
+
+    // meerdere shares bij 1 order
     @ManyToOne(()=> GroupOrder, order => order.shares, {nullable: false})
     groupOrder?: GroupOrder;
 
+    // de share maar gekoppeld aan 1 gebruiker. 
     @ManyToOne(() => User, {nullable: false})
     member?: User;
 

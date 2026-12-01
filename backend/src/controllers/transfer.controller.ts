@@ -71,7 +71,7 @@ async function handleCreateTransfer(req: Request, res: Response) {
         return;
     }
 
-    // Create and save the transfer
+    // Create and save the transfer Moeten models worden
     const transfer = transferRepository.create({
         bagId,
         senderId,
