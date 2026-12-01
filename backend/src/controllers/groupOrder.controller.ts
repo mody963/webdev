@@ -19,7 +19,7 @@ async function showSinglleGroupOrder(req: Request, res: Response)
 {
     const id = Number(req.params.id);
 
-    if (!Number.isInteger(id || id <=0))
+    if (!Number.isInteger(id) || id <= 0)
     {
         res.status(400).send("Invalid group order ID");
         return;
@@ -47,18 +47,11 @@ async function handleAddGroupOrder(req: Request, res: Response) {
     const starterId = Number(data.starterId);
     const minimumGrams = Number(data.minimumGrams);
 
-    if (
-        !Number.isInteger(beanId) ||
-        beanId <= 0 ||
-        !Number.isInteger(starterId) ||
-        starterId <= 0 ||
-        !Number.isInteger(minimumGrams) ||
-        minimumGrams <= 0 ||
-        !data.closingDate
-    ) {
-        res.status(400).send("Invalid group order data");
-        return;
-    }
+    if (!Number.isInteger(beanId) || beanId <= 0 || !Number.isInteger(starterId) || starterId <= 0 || !Number.isInteger(minimumGrams) || minimumGrams <= 0 ||!data.closingDate)
+        {
+            res.status(400).send("Invalid group order data");
+            return;
+        }
 
     // Create en add the new group order
     const groupOrder = new GroupOrder(
