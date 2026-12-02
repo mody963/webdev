@@ -39,8 +39,8 @@ async function handleCreateTransfer(req: Request, res: Response) {
 
     // Retrieve models
     const coffeeBag = await coffeeBagRepository.findOne({
-        where: { id: Number(bagId) },
-        relations: { owner: true }
+    where: { id: bagId },
+    relations: { owner: true }
     });
 
     const sender = await userRepository.findOneBy({

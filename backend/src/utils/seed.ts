@@ -58,24 +58,23 @@ export async function seedShelf() {
     role: "user",
   });
 
-  await coffeeBagRepository.save([
-    {
-      owner: willem,
-      bean: "Geisha",
-      roaster: "Manhattan Coffee",
-      grams: 250,
-      bagFreshness: "Fresh",
-      finished: false,
-    },
-    {
-      owner: sara,
-      bean: "Bourbon",
-      roaster: "Bocca",
-      grams: 500,
-      bagFreshness: "Fresh",
-      finished: false,
-    },
-  ]);
+  const bag1 = new CoffeeBag(
+      willem,
+      "Geisha",
+      "Manhattan Coffee",
+      250,
+      "Fresh"
+  );
+
+  const bag2 = new CoffeeBag(
+      sara,
+      "Bourbon",
+      "Bocca",
+      500,
+      "Fresh"
+  );
+
+  await coffeeBagRepository.save([bag1, bag2]);
 
   console.log("Seeded Shelf users and coffee bags");
 }
