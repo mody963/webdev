@@ -25,58 +25,68 @@ function showAddTransferPage(req: Request, res: Response) {
 
 async function handleCreateTransfer(req: Request, res: Response) {
 
-    const bagId = Number(req.body.bagId);
-    const senderId = Number(req.body.senderId);
-    const recipientId = Number(req.body.recipientId);
+    const { bagId, senderId, recipientId } = req.body;
 
-    // Validate the IDs
+    // Validate input
     if (
-        !Number.isInteger(bagId) || bagId <= 0 ||
-        !Number.isInteger(senderId) || senderId <= 0 ||
-        !Number.isInteger(recipientId) || recipientId <= 0
+        !Number.isInteger(Number(bagId)) || Number(bagId) <= 0 ||
+        !Number.isInteger(Number(senderId)) || Number(senderId) <= 0 ||
+        !Number.isInteger(Number(recipientId)) || Number(recipientId) <= 0
     ) {
         res.status(400).send("All IDs must be valid numbers");
         return;
     }
 
+    // Retrieve models
+    const coffeeBag = await coffeeBagRepository.findOne({
+        where: { id: Number(bagId) },
+        relations: { owner: true }
+    });
+
+    const sender = await userRepository.findOneBy({
+        id: Number(senderId)
+    });
+
+    const recipient = await userRepository.findOneBy({
+        id: Number(recipientId)
+    });
+
+    // Validate models
+    if (!coffeeBag || !sender || !recipient) {
+        res.status(404).send("Coffee bag or user not found");
+        return;
+    }
+
     // Prevent transferring to yourself
-    if (senderId === recipientId) {
+    if (sender.id === recipient.id) {
         res.status(400).send("Cannot transfer to yourself");
         return;
     }
 
-    // Find the coffee bag
-    const coffeeBag = await coffeeBagRepository.findOneBy({
-        id: bagId
-    });
-
-    if (!coffeeBag) {
-        res.status(404).send("Coffee bag not found");
-        return;
-    }
-
     // Check ownership
-    if (coffeeBag.ownerId !== senderId) {
+    if (coffeeBag.owner?.id !== sender.id) {
         res.status(400).send("Sender does not own this coffee bag");
         return;
     }
 
-    // Find the recipient
-    const recipient = await userRepository.findOneBy({
-        id: recipientId
+    // Check for existing transfer
+    const existingTransfer = await transferRepository.findOne({
+        where: {
+            bag: { id: coffeeBag.id }
+        }
     });
 
-    if (!recipient) {
-        res.status(404).send("Recipient not found");
+    if (existingTransfer) {
+        res.status(409).send("Transfer request already exists");
         return;
     }
 
-    // Create and save the transfer Moeten models worden
-    const transfer = transferRepository.create({
-        bagId,
-        senderId,
-        recipientId
-    });
+    // Create transfer using models
+    const transfer = new TransferRequest(
+        coffeeBag,
+        sender,
+        recipient
+    );
 
     await transferRepository.save(transfer);
 

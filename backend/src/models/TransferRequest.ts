@@ -1,8 +1,13 @@
 import {
     Entity,
     PrimaryGeneratedColumn,
-    Column
+    OneToOne,
+    ManyToOne,
+    JoinColumn
 } from "typeorm";
+
+import { CoffeeBag } from "./CoffeeBag.js";
+import { User } from "./User.js";
 
 @Entity()
 export class TransferRequest {
@@ -10,12 +15,25 @@ export class TransferRequest {
     @PrimaryGeneratedColumn()
     id!: number;
 
-    @Column("integer")
-    bagId!: number; // moduleren. relatie is OnetoOne
+    @OneToOne(() => CoffeeBag, { nullable: false })
+    @JoinColumn({ name: "bag" })
+    bag: CoffeeBag;
 
-    @Column("integer")
-    senderId!: number; // relatie naar user manytomany
+    @ManyToOne(() => User, { nullable: false })
+    @JoinColumn({ name: "sender" })
+    sender: User;
 
-    @Column("integer")
-    recipientId!: number; // relatie naar user manytomany
+    @ManyToOne(() => User, { nullable: false })
+    @JoinColumn({ name: "recipient" })
+    recipient: User;
+
+    constructor(
+        bag: CoffeeBag,
+        sender: User,
+        recipient: User
+    ) {
+        this.bag = bag;
+        this.sender = sender;
+        this.recipient = recipient;
+    }
 }
