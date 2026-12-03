@@ -81,7 +81,7 @@ export async function loginUser(req: Request, res: Response) {
       id: user.id,
       role: user.role,
     },
-    "my_temporary_secret_123", // Temporary hardcoded secret (move to .env in Lesson 7)
+    process.env.JWT_SECRET as string,
     { expiresIn: "1h" }
   );
 

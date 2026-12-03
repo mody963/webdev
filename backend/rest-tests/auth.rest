@@ -16,3 +16,70 @@ Content-Type: application/json
   "email": "mo@zetsel.club",
   "password": "SuperSecretPassword123"
 }
+------------------------------------------------
+### 1. Access tastings WITHOUT token (Should return 401 Unauthorized)
+GET http://localhost:3000/api/tastings
+
+### 2. Login as Admin
+# @name adminLogin
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@zetsel.club",
+  "password": "admin123"
+}
+
+###
+@adminToken = {{adminLogin.response.body.token}}
+
+### 3. Login as Regular Club Member
+# @name memberLogin
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "member@zetsel.club",
+  "password": "member123"
+}
+
+###
+@memberToken = {{memberLogin.response.body.token}}
+
+### 4. Regular member views tastings (Should return 200 OK)
+GET http://localhost:3000/api/tastings
+Authorization: Bearer {{memberToken}}
+
+### 5. Regular member tries to create a tasting (Should return 403 Forbidden)
+POST http://localhost:3000/api/tastings
+Content-Type: application/json
+Authorization: Bearer {{memberToken}}
+
+{
+  "title": "Unauthorized Tasting",
+  "host": "Club Member",
+  "dateTime": "2026-12-12T19:30",
+  "capacity": 4,
+  "lineup": "Geisha"
+}
+
+### 6. Admin creates a tasting (Should return 201 Created)
+POST http://localhost:3000/api/tastings
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+
+{
+  "title": "December Reserve Cupping",
+  "host": "Club Admin",
+  "dateTime": "2026-12-12T19:30",
+  "capacity": 6,
+  "lineup": "Finca Deborah, El Paraiso, Cerro Azul"
+}
+
+### 7. Regular member tries to view all users (Should return 403 Forbidden)
+GET http://localhost:3000/api/users
+Authorization: Bearer {{memberToken}}
+
+### 8. Admin views all users (Should return 200 OK, no password_hash)
+GET http://localhost:3000/api/users
+Authorization: Bearer {{adminToken}}

@@ -1,4 +1,9 @@
-// src/index.ts
+import "dotenv/config";
+
+if (!process.env.JWT_SECRET) {
+  console.error("ERROR: JWT_SECRET is not set in .env file");
+  process.exit(1);
+}
 import "reflect-metadata";
 import express from "express";
 import type { Request, Response, NextFunction } from 'express';
@@ -16,7 +21,10 @@ import { seedGroupOrders } from "./utils/seedGroupOrders.js";
 import shelfRouter from "./routes/shelf.routes.js";
 import { AppDataSource } from "./data-source.js";
 import { seedTastings, seedShelf } from "./utils/seed.js";
+import { seedUsers } from "./utils/seed-user.js";
+
 import authApiRouter from "./routes/api/auth.routes.js";
+import userApiRouter from "./routes/api/user.routes.js";
 
 
 const __filename = fileURLToPath(import.meta.url);
@@ -50,6 +58,7 @@ app.use(grinderRouter);      // http://localhost:3000/grinder
 app.use(groupordersRouter);  // http://localhost:3000/grouporder
 app.use("/shelf", shelfRouter); // http://localhost:3000/shelf
 app.use("/api/auth", authApiRouter);
+app.use("/api/users", userApiRouter);
 
 // REST API Routes (must come BEFORE the 404 fallback)
 app.use("/api/tastings", tastingApiRouter);
@@ -75,6 +84,7 @@ AppDataSource.initialize()
     console.log("Database connected");
     await seedTastings();
     await seedShelf();
+    await seedUsers();
     await seedGroupOrders();
 
     app.listen(PORT, () => {
