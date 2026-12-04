@@ -1,0 +1,74 @@
+### Get all coffee bags (with owner relation)
+GET http://localhost:3000/api/shelf/coffeebags
+
+
+### Get single coffee bag
+GET http://localhost:3000/api/shelf/coffeebags/1
+
+
+### Get non-existent coffee bag (expect 404)
+GET http://localhost:3000/api/shelf/coffeebags/9999
+
+
+### Filter by owner
+GET http://localhost:3000/api/shelf/coffeebags?ownerId=1
+
+
+### Filter by partial bean name
+GET http://localhost:3000/api/shelf/coffeebags?bean=Gei
+
+
+### Get all transfer requests
+GET http://localhost:3000/api/shelf/transfers
+
+
+### Create transfer request (expect 201)
+POST http://localhost:3000/api/shelf/transfers
+Content-Type: application/json
+
+{
+    "bagId": 1,
+    "senderId": 1,
+    "recipientId": 2
+}
+
+
+### Invalid transfer request (expect 400)
+POST http://localhost:3000/api/shelf/transfers
+Content-Type: application/json
+
+{
+    "bagId": -1,
+    "senderId": 1,
+    "recipientId": 2
+}
+
+
+### Transfer to yourself (expect 400)
+POST http://localhost:3000/api/shelf/transfers
+Content-Type: application/json
+
+{
+    "bagId": 1,
+    "senderId": 1,
+    "recipientId": 1
+}
+
+
+### Duplicate transfer (expect 409)
+POST http://localhost:3000/api/shelf/transfers
+Content-Type: application/json
+
+{
+    "bagId": 1,
+    "senderId": 1,
+    "recipientId": 2
+}
+
+
+### Delete transfer request (expect 200)
+DELETE http://localhost:3000/api/shelf/transfers/1
+
+
+### Delete non-existent transfer (expect 404)
+DELETE http://localhost:3000/api/shelf/transfers/9999

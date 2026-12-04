@@ -1,4 +1,6 @@
-import "dotenv/config";
+import { config } from "dotenv";
+
+config();
 
 if (!process.env.JWT_SECRET) {
   console.error("ERROR: JWT_SECRET is not set in .env file");
@@ -25,6 +27,7 @@ import { seedUsers } from "./utils/seed-user.js";
 
 import authApiRouter from "./routes/api/auth.routes.js";
 import userApiRouter from "./routes/api/user.routes.js";
+import shelfApiRouter from "./routes/api/shelf.routes.js";
 
 
 const __filename = fileURLToPath(import.meta.url);
@@ -62,6 +65,7 @@ app.use("/api/users", userApiRouter);
 
 // REST API Routes (must come BEFORE the 404 fallback)
 app.use("/api/tastings", tastingApiRouter);
+app.use("/api/shelf", shelfApiRouter);
 
 // 404 Fallback
 app.use((req: Request, res: Response) => {
