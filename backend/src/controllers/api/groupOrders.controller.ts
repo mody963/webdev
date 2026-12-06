@@ -9,7 +9,12 @@ async function getAllGroupOrders(req: Request, res: Response)
 {
     await updateOrderStatuses();
 
+    const filters: any = {};
+
+    if (req.query.status) {filters.status = req.query.status;}
+
     const groupOrders = await groupOrderRepository.find({
+        where: filters,
         relations: {shares: { member: true}},
         select: {shares: { id: true, grams: true, member: { id: true, name: true}}}
     });
