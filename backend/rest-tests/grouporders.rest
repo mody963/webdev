@@ -1,0 +1,17 @@
+### GET all GroupOrders
+GET http://localhost:3000/api/grouporders
+
+### GET existing GroupOrder
+GET http://localhost:3000/api/grouporders/1
+
+### GET nonexistent GroupOrder
+GET http://localhost:3000/api/grouporders/999999
+
+### GET invalid GroupOrder ID
+GET http://localhost:3000/api/grouporders/abc
+
+### GET negative GroupOrder ID
+GET http://localhost:3000/api/grouporders/-1
+
+### GET decimal GroupOrder ID
+GET http://localhost:3000/api/grouporders/1.5

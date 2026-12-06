@@ -17,4 +17,24 @@ async function getAllGroupOrders(req: Request, res: Response)
     res.json(groupOrders.map(order => ({...order, shares: order.shares?.map(share => ({ id: share.id, grams: share.grams, member: { id: share.member?.id, name: share.member?.name}}))})));
 }
 
-export { getAllGroupOrders };
+
+
+async function getGroupOrderById(req: Request, res: Response) {
+    const id = Number(req.params.id);
+
+    if (!Number.isInteger(id) || id <= 0) { res.status(400).json({ message: "Invalid GroupOrder ID"}); 
+    return;
+    }
+
+    await updateOrderStatuses();
+
+    const groupOrder = await groupOrderRepository.findOne({
+        where: { id },
+        relations: {shares: { member: true}},
+        select: { shares: { id: true, grams: true, member: { id: true, name: true}}}});
+
+    if (!groupOrder) { res.status(404).json({ message: "GroupOrder not found"});return;}
+
+    res.json({...groupOrder, shares: groupOrder.shares?.map(share => ({ id: share.id, grams: share.grams, member: {id: share.member?.id, name: share.member?.name}}))});}
+
+export { getAllGroupOrders, getGroupOrderById };
