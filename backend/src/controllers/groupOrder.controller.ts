@@ -1,21 +1,59 @@
-
 import type { Request, Response } from 'express';
 import { AppDataSource } from "../data-source.js";
 import { GroupOrder} from "../models/GroupOrder.js";
+import { GroupOrderShare } from '../models/GroupOrderShare.js';
+import { User } from "../models/User.js";
+
 
 const groupOrderRepository = AppDataSource.getRepository(GroupOrder);
+const shareRepository = AppDataSource.getRepository(GroupOrderShare);
+const userRepository = AppDataSource.getRepository(User);
+
+async function updateOrderStatuses() {
+
+
+    // yyyy-mm-dd (net zoals bij de closing date)
+    const today = new Date().toISOString().split("T")[0]!;
+
+    const orders = await groupOrderRepository.find({where: { status: "open" }, relations: { shares: true }});
+
+    for (const order of orders) {
+
+        if (order.closingDate <= today) {
+
+            // hoeveel heid gram van de openstaande dingen optellen. 
+            const totalGrams = (order.shares || []).reduce((total, share) => total + share.grams, 0);
+
+            if (totalGrams >= order.minimumGrams) 
+                {
+                    order.status = "placed";
+                } 
+            else 
+                {
+                    order.status = "failed";
+                }
+
+            await groupOrderRepository.update(
+                { id: order.id, status: "open" },
+                { status: order.status }
+            );
+        }
+    }
+}
 
 async function showGroupOrders(req: Request, res: Response) {
     // haalt de grouporders op uit de db met .find() beetje t zelfde als SELECT * FROM group_order
+    await updateOrderStatuses();
     const groupOrders = await groupOrderRepository.find({ relations:{shares:{member:true}}});
     res.render("group-orders", { groupOrders });
 }
 
 async function showSinglleGroupOrder(req: Request, res: Response)
 {
+    await updateOrderStatuses();
     const id = Number(req.params.id);
 
-    if (!Number.isInteger(id || id <=0))
+    if (!Number.isInteger(id) || id <= 0)
     {
         res.status(400).send("Invalid group order ID");
         return;
@@ -43,18 +81,11 @@ async function handleAddGroupOrder(req: Request, res: Response) {
     const starterId = Number(data.starterId);
     const minimumGrams = Number(data.minimumGrams);
 
-    if (
-        !Number.isInteger(beanId) ||
-        beanId <= 0 ||
-        !Number.isInteger(starterId) ||
-        starterId <= 0 ||
-        !Number.isInteger(minimumGrams) ||
-        minimumGrams <= 0 ||
-        !data.closingDate
-    ) {
-        res.status(400).send("Invalid group order data");
-        return;
-    }
+    if (!Number.isInteger(beanId) || beanId <= 0 || !Number.isInteger(starterId) || starterId <= 0 || !Number.isInteger(minimumGrams) || minimumGrams <= 0 ||!data.closingDate)
+        {
+            res.status(400).send("Invalid group order data");
+            return;
+        }
 
     // Create en add the new group order
     const groupOrder = new GroupOrder(
@@ -69,4 +100,131 @@ async function handleAddGroupOrder(req: Request, res: Response) {
     res.render("add-group-order", { message: "Group order successfully added!" });
 }
 
-export { showGroupOrders, showAddGroupOrderPage, handleAddGroupOrder, showSinglleGroupOrder};
+
+async function handleAddShare(req: Request, res: Response) {
+    await updateOrderStatuses();
+
+    const orderId = Number(req.params.id);
+    const memberId = Number(req.body.memberId);
+    const grams = Number(req.body.grams);
+
+
+    if (
+        !Number.isInteger(orderId) ||
+        orderId <= 0 ||
+        !Number.isInteger(memberId) ||
+        memberId <= 0 ||
+        !Number.isInteger(grams) ||
+        grams <= 0
+    ) {
+        res.status(400).send("Invalid share data");
+        return;
+    }
+
+    const groupOrder = await groupOrderRepository.findOne({
+        where: { id: orderId }
+    });
+
+    if (!groupOrder) {
+        res.status(404).send("Group order not found");
+        return;
+    }
+
+    const today = new Date().toISOString().split("T")[0]!;
+
+    if (
+        groupOrder.status !== "open" ||
+        groupOrder.closingDate <= today
+    ) {
+        res.status(400).send("Group order is no longer open");
+        return;
+    }
+
+    const member = await userRepository.findOne({where: { id: memberId }});
+
+    if (!member)
+        {
+            res.status(404).send("Member not found");
+            return;
+        }
+
+    let share = await shareRepository.findOne({
+        where: {
+            groupOrder: { id: orderId },
+            member: { id: memberId }
+        }
+    });
+
+    if (share) {
+        share.grams = grams;
+    } else {
+        share = new GroupOrderShare(grams);
+        share.groupOrder = groupOrder;
+        share.member = member;
+    }
+
+    await shareRepository.save(share);
+
+    res.redirect(`/grouporder/${orderId}`);
+}
+
+async function handleCancelGroupOrder(req: Request, res: Response) {
+    await updateOrderStatuses();
+
+    const orderId = Number(req.params.id);
+    const memberId = Number(req.body.memberId);
+
+    if (!Number.isInteger(orderId) || orderId <= 0 || !Number.isInteger(memberId) || memberId <= 0)
+        {
+            res.status(400).send("Invalid ID");
+            return;
+        }
+
+    const groupOrder = await groupOrderRepository.findOne({where: {id: orderId}});
+
+    if (!groupOrder)
+        {
+            res.status(404).send("Group order not found");
+            return;
+        }
+
+    const member = await userRepository.findOne({where: {id: memberId}});
+
+    if (!member)
+        {
+            res.status(404).send("Member not found");
+            return;
+        }
+
+    // Controleerd of de order nog open is
+    const today = new Date().toISOString().split("T")[0]!;
+
+    if (groupOrder.status !== "open" || groupOrder.closingDate <= today)
+        {
+            res.status(400).send("Group order is no longer open");
+            return;
+        }
+
+    // Alleen de starter of committee ding  mag annuleren
+    if (groupOrder.starterId !== member.id && member.role !== "committee")
+        {
+            res.status(403).send("You cannot cancel this order");
+            return;
+        }
+
+    const result = await groupOrderRepository.update(
+        {id: orderId, status: "open"},
+        {status: "cancelled"}
+    );
+
+    if (result.affected === 0)
+        {
+            res.status(409).send("Group order is no longer open");
+            return;
+        }
+
+    res.redirect(`/grouporder/${orderId}`);
+}
+
+
+export { showGroupOrders, showAddGroupOrderPage, handleAddGroupOrder, showSinglleGroupOrder, handleAddShare, updateOrderStatuses, handleCancelGroupOrder};
