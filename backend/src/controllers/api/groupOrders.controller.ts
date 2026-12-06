@@ -14,7 +14,7 @@ async function getAllGroupOrders(req: Request, res: Response)
         select: {shares: { id: true, grams: true, member: { id: true, name: true}}}
     });
 
-    res.json(groupOrders);
+    res.json(groupOrders.map(order => ({...order, shares: order.shares?.map(share => ({ id: share.id, grams: share.grams, member: { id: share.member?.id, name: share.member?.name}}))})));
 }
 
 export { getAllGroupOrders };

@@ -28,7 +28,7 @@ import { seedUsers } from "./utils/seed-user.js";
 import authApiRouter from "./routes/api/auth.routes.js";
 import userApiRouter from "./routes/api/user.routes.js";
 import shelfApiRouter from "./routes/api/shelf.routes.js";
-
+import groupOrdersApiRouter from "./routes/api/grouporders.routes.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -62,6 +62,7 @@ app.use(groupordersRouter);  // http://localhost:3000/grouporder
 app.use("/shelf", shelfRouter); // http://localhost:3000/shelf
 app.use("/api/auth", authApiRouter);
 app.use("/api/users", userApiRouter);
+app.use("/api/grouporders", groupOrdersApiRouter);
 
 // REST API Routes (must come BEFORE the 404 fallback)
 app.use("/api/tastings", tastingApiRouter);
