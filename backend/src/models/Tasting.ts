@@ -1,6 +1,7 @@
-import { Entity, PrimaryGeneratedColumn, Column, OneToMany } from "typeorm";
+import { Entity, PrimaryGeneratedColumn, Column, OneToMany, ManyToOne } from "typeorm";
 import { CuppingScore } from "./CuppingScore.js";
 import { TastingAttendee } from "./TastingAttendee.js";
+import { User } from "./User.js";
 
 export enum TastingStatus {
   ACTIVE = "active",
@@ -16,8 +17,8 @@ export class Tasting {
   @Column("text")
   title: string;
 
-  @Column("text")
-  host: string;
+  @ManyToOne(() => User, { nullable: false })
+  host: User;
 
   @Column("text")
   dateTime: string;
@@ -41,7 +42,7 @@ export class Tasting {
 
   constructor(
     title: string,
-    host: string,
+    host: User,
     dateTime: string,
     capacity: number,
     lineup: string,

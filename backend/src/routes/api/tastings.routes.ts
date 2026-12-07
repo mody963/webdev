@@ -1,6 +1,6 @@
 // src/routes/api/tastings.routes.ts
 import express from "express";
-import { authenticateToken, requireAdmin } from "../../middleware/auth.middleware.js";
+import { authenticateToken } from "../../middleware/auth.middleware.js";
 import {
   getAllTastings,
   getSingleTasting,
@@ -15,7 +15,7 @@ router.use(authenticateToken);
 
 router.get("/", getAllTastings);
 router.get("/:id", getSingleTasting);
-router.post("/", requireAdmin, createTasting); // Admin-only
+router.post("/", createTasting); // elke gebruiker kan tasting hosten niet alleen admin
 router.post("/:id/signups", signUpMember);    // Any authenticated member
 
 export default router;

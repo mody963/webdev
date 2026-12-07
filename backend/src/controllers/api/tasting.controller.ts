@@ -58,12 +58,28 @@ export async function getSingleTasting(req: Request, res: Response) {
 }
 
 export async function createTasting(req: Request, res: Response) {
-  const { title, host, dateTime, capacity, lineup } = req.body;
+  const { title, dateTime, capacity, lineup } = req.body;
+  const userId = req.user?.id;
+
+  if (!userId) {
+    return res.status(401).json({
+      message: "Authentication required"
+    });
+  }
+
+  const host = await userRepository.findOneBy({
+    id: userId
+  });
+
+  if (!host) {
+    return res.status(404).json({
+      message: "User not found"
+    });
+  }
   const parsedCapacity = Number(capacity);
 
   if (
     !title?.trim() ||
-    !host?.trim() ||
     !dateTime ||
     !lineup?.trim() ||
     !Number.isFinite(parsedCapacity) ||
@@ -78,7 +94,7 @@ export async function createTasting(req: Request, res: Response) {
 
   const newTasting = new Tasting(
     title.trim(),
-    host.trim(),
+    host,
     dateTime,
     parsedCapacity,
     lineup.trim()

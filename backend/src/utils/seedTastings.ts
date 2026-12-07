@@ -13,9 +13,14 @@ export async function seedTastings() {
   const count = await tastingRepository.count();
   if (count > 0) return;
 
+  const host = await userRepository.findOneBy({
+  email: "member@zetsel.club"
+});
+
+if (!host) return;
   const winterCupping = new Tasting(
     "Winter Cupping 2026",
-    "Mo",
+    host,
     "2026-11-28T19:30",
     6,
     "Geisha, Worka, Chelbesa, Finca Betulia"
