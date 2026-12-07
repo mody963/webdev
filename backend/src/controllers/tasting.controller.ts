@@ -6,7 +6,11 @@ const tastingRepository = AppDataSource.getRepository(Tasting);
 
 async function showTastings(req: Request, res: Response) {
   const tastings = await tastingRepository.find({
-    relations: { scores: true, host: true }, // Automatically joins CuppingScores
+    relations: {
+  scores: true,
+  host: true,
+  lineupItems: { bean: true }
+}, // Automatically joins CuppingScores
   });
   res.render("tastings", { tastings });
 }
@@ -15,7 +19,11 @@ async function showSingleTasting(req: Request, res: Response) {
   const id = Number(req.params.id);
   const tasting = await tastingRepository.findOne({
     where: { id },
-    relations: { scores: true, host: true },
+    relations: {
+  scores: true,
+  host: true,
+  lineupItems: { bean: true }
+},
   });
 
   if (!tasting) {

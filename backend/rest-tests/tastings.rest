@@ -40,7 +40,7 @@ Authorization: Bearer {{memberToken}}
   "title": "Ethiopian Natural vs Washed",
   "dateTime": "2026-12-20T19:30",
   "capacity": 4,
-  "lineup": "Worka Sakaro, Chelbesa, Sidama Bensa, Guji Uraga"
+  "beanIds": [1, 2, 3]
 }
 
 ### Invalid capacity (expect 400)
@@ -52,11 +52,11 @@ Authorization: Bearer {{memberToken}}
   "title": "Too Big Cupping",
   "dateTime": "2026-12-20T20:00",
   "capacity": 20,
-  "lineup": "Geisha"
+  "beanIds": [1, 2, 3]
 }
 
 ### Sign up authenticated member
-POST http://localhost:3000/api/tastings/3/signups
+POST http://localhost:3000/api/tastings/4/signups
 Authorization: Bearer {{memberToken}}
 
 ### Get tastings without token (expect 401)
@@ -70,7 +70,7 @@ Content-Type: application/json
   "title": "Unauthorized Tasting",
   "dateTime": "2026-12-20T19:30",
   "capacity": 6,
-  "lineup": "Geisha"
+  "beanIds": [1, 2, 3]
 }
 
 ### Get tastings with invalid token (expect 403)

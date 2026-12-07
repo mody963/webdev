@@ -15,7 +15,13 @@
             <p><strong>Host:</strong> <%= tasting.host.name %></p>
             <p><strong>Date &amp; Time:</strong> <%= tasting.dateTime %></p>
             <p><strong>Capacity:</strong> <%= tasting.capacity %> seats</p>
-            <p><strong>Lineup:</strong> <%= tasting.lineup %></p>
+            <h4>Lineup:</h4>
+
+<ol>
+    <% tasting.lineupItems.forEach(item => { %>
+        <li><%= item.bean.name %></li>
+    <% }) %>
+</ol>
 
             <% if (tasting.scores && tasting.scores.length > 0) { %>
                 <h4>Cupping Scores:</h4>
