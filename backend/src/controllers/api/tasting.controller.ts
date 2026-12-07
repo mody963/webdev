@@ -1,14 +1,19 @@
 // src/controllers/api/tasting.controller.ts
 import type { Request, Response } from "express";
-import { Like } from "typeorm";
+import { Like, In } from "typeorm";
 import { AppDataSource } from "../../data-source.js";
 import { Tasting, TastingStatus } from "../../models/Tasting.js";
 import { TastingAttendee, AttendeeStatus } from "../../models/TastingAttendee.js";
 import { User } from "../../models/User.js";
 
+import { Bean } from "../../models/Bean.js";
+import { TastingLineupItem } from "../../models/TastingLineupItem.js";
+
 const tastingRepository = AppDataSource.getRepository(Tasting);
 const attendeeRepository = AppDataSource.getRepository(TastingAttendee);
 const userRepository = AppDataSource.getRepository(User);
+const beanRepository = AppDataSource.getRepository(Bean);
+const lineupRepository = AppDataSource.getRepository(TastingLineupItem);
 
 export async function getAllTastings(req: Request, res: Response) {
   const filters: any = {};
@@ -30,9 +35,11 @@ export async function getAllTastings(req: Request, res: Response) {
   const tastings = await tastingRepository.find({
     where: filters,
     relations: {
-    scores: true,
-    attendees: { user: true },
-  },
+      host: true,
+      scores: true,
+      attendees: { user: true },
+      lineupItems: { bean: true },
+    },
   });
 
   res.json(tastings);
@@ -44,9 +51,11 @@ export async function getSingleTasting(req: Request, res: Response) {
   const tasting = await tastingRepository.findOne({
     where: { id: tastingId },
     relations: {
-    scores: true,
-    attendees: { user: true },
-  },
+      host: true,
+      scores: true,
+      attendees: { user: true },
+      lineupItems: { bean: true },
+    },
   });
 
   if (!tasting) {
@@ -58,7 +67,7 @@ export async function getSingleTasting(req: Request, res: Response) {
 }
 
 export async function createTasting(req: Request, res: Response) {
-  const { title, dateTime, capacity, lineup } = req.body;
+  const { title, dateTime, capacity, beanIds } = req.body;
   const userId = req.user?.id;
 
   if (!userId) {
@@ -81,27 +90,55 @@ export async function createTasting(req: Request, res: Response) {
   if (
     !title?.trim() ||
     !dateTime ||
-    !lineup?.trim() ||
-    !Number.isFinite(parsedCapacity) ||
+    !Array.isArray(beanIds) || //beanIds daadwerkelijk een array is.
+    beanIds.length === 0 || // Er minimaal één bean is opgegeven.
+    !beanIds.every(id => Number.isInteger(id) && id > 0) || //Alle ID's positieve gehele getallen zijn.
+    new Set(beanIds).size !== beanIds.length || // Dezelfde bean niet meerdere keren voorkomt.
     parsedCapacity < 2 ||
     parsedCapacity > 12
   ) {
     res.status(400).json({
-      message: "Invalid tasting data: title, host, dateTime, lineup, and capacity (2–12) are required.",
+      message: "Invalid tasting data: title, dateTime, beansID, and capacity (2–12) are required.",
     });
     return;
   }
 
+  const beans = await beanRepository.findBy({
+    id: In(beanIds) // We controleren hiermee of alle opgegeven beans daadwerkelijk bestaan.
+  });
+
+  if (beans.length !== beanIds.length) {
+    return res.status(400).json({
+      message: "One or more beans do not exist"
+    });
+  }
   const newTasting = new Tasting(
-    title.trim(),
-    host,
-    dateTime,
-    parsedCapacity,
-    lineup.trim()
-  );
+  title.trim(),
+  host,
+  dateTime,
+  parsedCapacity
+);
 
   const savedTasting = await tastingRepository.save(newTasting);
-  res.status(201).json(savedTasting);
+  const lineupItems = beanIds.map((beanId: number, index: number) => {
+    const bean = beans.find(b => b.id === beanId)!;
+
+    return new TastingLineupItem(
+      savedTasting,
+      bean,
+      index + 1
+    );
+  });
+
+  await lineupRepository.save(lineupItems);
+  const result = await tastingRepository.findOne({
+    where: { id: savedTasting.id },
+    relations: {
+      lineupItems: { bean: true }
+    }
+  });
+
+  res.status(201).json(result);
 }
 
 export async function signUpMember(req: Request, res: Response) {

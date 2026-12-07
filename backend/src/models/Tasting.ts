@@ -2,6 +2,8 @@ import { Entity, PrimaryGeneratedColumn, Column, OneToMany, ManyToOne } from "ty
 import { CuppingScore } from "./CuppingScore.js";
 import { TastingAttendee } from "./TastingAttendee.js";
 import { User } from "./User.js";
+import { TastingLineupItem } from "./TastingLineupItem.js";
+
 
 export enum TastingStatus {
   ACTIVE = "active",
@@ -27,9 +29,6 @@ export class Tasting {
   capacity: number;
 
   @Column("text")
-  lineup: string;
-
-  @Column("text")
   status: TastingStatus;
 
   // Relatie: Eén tasting heeft meerdere deelnemers (confirmed én waiting list)
@@ -40,19 +39,20 @@ export class Tasting {
   @OneToMany(() => CuppingScore, (score) => score.tasting)
   scores?: CuppingScore[];
 
+  @OneToMany(() => TastingLineupItem,item => item.tasting)
+  lineupItems!: TastingLineupItem[];
+
   constructor(
     title: string,
     host: User,
     dateTime: string,
     capacity: number,
-    lineup: string,
     status: TastingStatus = TastingStatus.ACTIVE
   ) {
     this.title = title;
     this.host = host;
     this.dateTime = dateTime;
     this.capacity = capacity;
-    this.lineup = lineup;
     this.status = status;
   }
 }

@@ -25,6 +25,7 @@ import { AppDataSource } from "./data-source.js";
 import { seedShelf } from "./utils/seedShelf.js";
 import { seedTastings } from "./utils/seedTastings.js";
 import { seedUsers } from "./utils/seed-user.js";
+import { seedBeans } from "./utils/seedBeans.js";
 
 import authApiRouter from "./routes/api/auth.routes.js";
 import userApiRouter from "./routes/api/user.routes.js";
@@ -88,6 +89,7 @@ AppDataSource.initialize()
   .then(async () => {
     console.log("Database connected");
     await seedUsers();
+    await seedBeans();
     await seedShelf();
     await seedTastings();
     await seedGroupOrders();
