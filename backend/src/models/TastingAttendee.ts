@@ -1,4 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne } from "typeorm";
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, CreateDateColumn, Unique } from "typeorm";
 import { Tasting } from "./Tasting.js";
 import { User } from "./User.js";
 
@@ -8,12 +8,16 @@ export enum AttendeeStatus {
 }
 
 @Entity()
+@Unique(["user", "tasting"]) // Dubbele aanmeldingen voorkomen in de database
 export class TastingAttendee {
   @PrimaryGeneratedColumn()
   id!: number;
 
   @Column("text")
   status: AttendeeStatus;
+
+  @CreateDateColumn() //TypeORM vult deze waarde automatisch in wanneer een nieuwe aanmelding wordt opgeslagen.
+  signedUpAt!: Date; // Je hoeft dus niets aan je constructor of signup-controller toe te voegen. //nodig voor de FIFO-wachtlijst (First In, First Out).
 
   @ManyToOne(() => Tasting, (tasting) => tasting.attendees, {
     nullable: false,

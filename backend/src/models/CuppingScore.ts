@@ -1,16 +1,13 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne } from "typeorm";
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, Unique } from "typeorm";
 import { Tasting } from "./Tasting.js";
+import { TastingAttendee } from "./TastingAttendee.js";
+import { TastingLineupItem } from "./TastingLineupItem.js";
 
 @Entity()
+@Unique(["attendee", "lineupItem"])
 export class CuppingScore {
   @PrimaryGeneratedColumn()
   id!: number;
-
-  @Column("text")
-  memberName: string;
-
-  @Column("text")
-  beanName: string;
 
   @Column("real")
   points: number;
@@ -23,16 +20,25 @@ export class CuppingScore {
     onDelete: "CASCADE",
   })
   tasting!: Tasting;
+  @ManyToOne(() => TastingAttendee, {
+    nullable: false
+  })
+  attendee: TastingAttendee;
+
+  @ManyToOne(() => TastingLineupItem, {
+    nullable: false
+  })
+  lineupItem: TastingLineupItem;
 
   constructor(
-    memberName: string,
-    beanName: string,
+    attendee: TastingAttendee,
+    lineupItem: TastingLineupItem,
     points: number,
     remark: string,
     tasting: Tasting
   ) {
-    this.memberName = memberName;
-    this.beanName = beanName;
+    this.attendee = attendee;
+    this.lineupItem = lineupItem;
     this.points = points;
     this.remark = remark;
     this.tasting = tasting;

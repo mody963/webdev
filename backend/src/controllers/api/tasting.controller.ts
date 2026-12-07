@@ -36,7 +36,10 @@ export async function getAllTastings(req: Request, res: Response) {
     where: filters,
     relations: {
       host: true,
-      scores: true,
+      scores: {
+        attendee: { user: true },
+        lineupItem: { bean: true }
+      },
       attendees: { user: true },
       lineupItems: { bean: true },
     },
@@ -52,7 +55,10 @@ export async function getSingleTasting(req: Request, res: Response) {
     where: { id: tastingId },
     relations: {
       host: true,
-      scores: true,
+      scores: {
+        attendee: { user: true },
+        lineupItem: { bean: true }
+      },
       attendees: { user: true },
       lineupItems: { bean: true },
     },
@@ -113,11 +119,11 @@ export async function createTasting(req: Request, res: Response) {
     });
   }
   const newTasting = new Tasting(
-  title.trim(),
-  host,
-  dateTime,
-  parsedCapacity
-);
+    title.trim(),
+    host,
+    dateTime,
+    parsedCapacity
+  );
 
   const savedTasting = await tastingRepository.save(newTasting);
   const lineupItems = beanIds.map((beanId: number, index: number) => {
