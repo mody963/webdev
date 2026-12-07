@@ -2,6 +2,7 @@ import type { Request, Response } from "express";
 import { AppDataSource } from "../../data-source.js";
 import { GroupOrder } from "../../models/GroupOrder.js";
 import { updateOrderStatuses } from "../groupOrder.controller.js";
+import { MoreThanOrEqual } from "typeorm";
 
 const groupOrderRepository = AppDataSource.getRepository(GroupOrder);
 
@@ -12,6 +13,14 @@ async function getAllGroupOrders(req: Request, res: Response)
     const filters: any = {};
 
     if (req.query.status) {filters.status = req.query.status;}
+
+
+        if (req.query.minimumGrams !== undefined) {
+        const minimumGrams = Number(req.query.minimumGrams);
+
+        if (!Number.isFinite(minimumGrams) || minimumGrams <= 0) {res.status(400).json({message: "Invalid minimumGrams"});return;}
+
+        filters.minimumGrams = MoreThanOrEqual(minimumGrams);}
 
     const groupOrders = await groupOrderRepository.find({
         where: filters,
