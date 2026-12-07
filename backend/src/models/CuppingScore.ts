@@ -18,17 +18,23 @@ export class CuppingScore {
   @Column("text")
   remark: string;
 
-  // Relation: Many scores belong to one tasting
-  @ManyToOne(() => Tasting, (tasting) => tasting.scores)
-  tasting?: Tasting | undefined;
+  @ManyToOne(() => Tasting, (tasting) => tasting.scores, {
+    nullable: false,
+    onDelete: "CASCADE",
+  })
+  tasting!: Tasting;
 
-  constructor(memberName: string, beanName: string, points: number, remark: string, tasting?: Tasting) {
+  constructor(
+    memberName: string,
+    beanName: string,
+    points: number,
+    remark: string,
+    tasting: Tasting
+  ) {
     this.memberName = memberName;
     this.beanName = beanName;
     this.points = points;
     this.remark = remark;
-    if (tasting !== undefined) {
-      this.tasting = tasting;
-    }
+    this.tasting = tasting;
   }
 }

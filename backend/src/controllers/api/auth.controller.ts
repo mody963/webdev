@@ -1,8 +1,7 @@
 import type { Request, Response } from "express";
 import jwt from "jsonwebtoken";
 import { AppDataSource } from "../../data-source.js";
-import { User } from "../../models/User.js";
-import { hashPassword, comparePasswords } from "../../utils/password.js";
+import { User, UserRole } from "../../models/User.js";import { hashPassword, comparePasswords } from "../../utils/password.js";
 
 const userRepository = AppDataSource.getRepository(User);
 
@@ -33,7 +32,7 @@ export async function createNewUser(req: Request, res: Response) {
     name.trim(),
     normalizedEmail,
     hashedPassword,
-    "user"
+    UserRole.USER
   );
 
   const savedUser = await userRepository.save(newUser);

@@ -44,3 +44,24 @@ Content-Type: application/json
 {
   "memberName": "Daan"
 }
+
+### 0. Login as Regular Club Member to get a fresh token
+# @name memberLogin
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "member@zetsel.club",
+  "password": "member123"
+}
+
+###
+@memberToken = {{memberLogin.response.body.token}}
+
+### 1. Verify GET /api/tastings returns the joined attendees + user objects
+GET http://localhost:3000/api/tastings
+Authorization: Bearer {{memberToken}}
+
+### 2. Sign up the logged-in member (no JSON body needed now)
+POST http://localhost:3000/api/tastings/1/signups
+Authorization: Bearer {{memberToken}}

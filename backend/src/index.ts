@@ -22,7 +22,8 @@ import groupordersRouter from "./routes/grouporders.routes.js";
 import { seedGroupOrders } from "./utils/seedGroupOrders.js";
 import shelfRouter from "./routes/shelf.routes.js";
 import { AppDataSource } from "./data-source.js";
-import { seedTastings, seedShelf } from "./utils/seed.js";
+import { seedShelf } from "./utils/seedShelf.js";
+import { seedTastings } from "./utils/seedTastings.js";
 import { seedUsers } from "./utils/seed-user.js";
 
 import authApiRouter from "./routes/api/auth.routes.js";
@@ -86,9 +87,9 @@ app.use((err: any, req: Request, res: Response, _next: NextFunction) => {
 AppDataSource.initialize()
   .then(async () => {
     console.log("Database connected");
-    await seedTastings();
-    await seedShelf();
     await seedUsers();
+    await seedShelf();
+    await seedTastings();
     await seedGroupOrders();
 
     app.listen(PORT, () => {

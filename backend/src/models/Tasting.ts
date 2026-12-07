@@ -1,5 +1,12 @@
 import { Entity, PrimaryGeneratedColumn, Column, OneToMany } from "typeorm";
 import { CuppingScore } from "./CuppingScore.js";
+import { TastingAttendee } from "./TastingAttendee.js";
+
+export enum TastingStatus {
+  ACTIVE = "active",
+  COMPLETED = "completed",
+  CANCELLED = "cancelled",
+}
 
 @Entity()
 export class Tasting {
@@ -21,32 +28,30 @@ export class Tasting {
   @Column("text")
   lineup: string;
 
-  @Column("simple-json")
-  confirmedAttendees: string[];  // ATTENDEES IS EIGENLIJK OOK EEN ENTITY.
-
-  @Column("simple-json")
-  waitingList: string[]; // IS EIGENLIJK GEWOON EEN ENTITY  VOOR CONFIRMED ATTENDEE EN WAITINGLIST
-
   @Column("text")
-  status: "active" | "completed" | "cancelled"; // enum maken inplaats van hardcoded. of model of iets voor validatie.
+  status: TastingStatus;
 
-  // Relation: One tasting has many cupping scores
+  // Relatie: Eén tasting heeft meerdere deelnemers (confirmed én waiting list)
+  @OneToMany(() => TastingAttendee, (attendee) => attendee.tasting)
+  attendees?: TastingAttendee[];
+
+  // Relatie: Eén tasting heeft meerdere cupping scores
   @OneToMany(() => CuppingScore, (score) => score.tasting)
   scores?: CuppingScore[];
+
   constructor(
     title: string,
     host: string,
     dateTime: string,
     capacity: number,
-    lineup: string
+    lineup: string,
+    status: TastingStatus = TastingStatus.ACTIVE
   ) {
     this.title = title;
     this.host = host;
     this.dateTime = dateTime;
     this.capacity = capacity;
     this.lineup = lineup;
-    this.confirmedAttendees = [`${host} (Host)`];
-    this.waitingList = [];
-    this.status = "active";
+    this.status = status;
   }
 }
