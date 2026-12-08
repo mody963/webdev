@@ -3,6 +3,7 @@ import { Tasting } from "./Tasting.js";
 import { TastingAttendee } from "./TastingAttendee.js";
 import { TastingLineupItem } from "./TastingLineupItem.js";
 
+//CuppingScore: beoordeling gekoppeld aan een aanmelding en lineup-item.
 @Entity()
 @Unique(["attendee", "lineupItem"])
 export class CuppingScore {

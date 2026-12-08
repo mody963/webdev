@@ -7,6 +7,7 @@ export enum AttendeeStatus {
   WAITING = "waiting",
 }
 
+// TastingAttendee: tussenentiteit vanwege status en signedUpAt.
 @Entity()
 @Unique(["user", "tasting"]) // Dubbele aanmeldingen voorkomen in de database
 export class TastingAttendee {

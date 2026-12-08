@@ -9,7 +9,7 @@ import {
 import { Tasting } from "./Tasting.js";
 import { Bean } from "./Bean.js";
 
-
+// TastingLineupItem: tussenentiteit vanwege position.
 @Entity()
 @Unique(["tasting", "position"])// Voorkomt dat twee beans dezelfde positie hebben binnen een tasting.
 @Unique(["tasting", "bean"])// Voorkomt dat dezelfde bean meerdere keren voorkomt binnen een tasting.

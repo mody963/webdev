@@ -39,6 +39,7 @@ export class Tasting {
   @OneToMany(() => CuppingScore, (score) => score.tasting)
   scores?: CuppingScore[];
 
+  //Eén tasting kan meerdere beans in de line-up hebben.
   @OneToMany(() => TastingLineupItem,item => item.tasting)
   lineupItems!: TastingLineupItem[];
 
