@@ -79,9 +79,33 @@ export async function getSingleCoffeeBag(req: Request, res: Response) {
     res.json(coffeeBag);
 }
 
-export async function getAllTransferRequests(req: Request, res: Response) {
+export async function getAllTransferRequests(
+    req: Request,
+    res: Response
+) {
+    if (!req.user) {
+        res.status(401).json({
+            message: "Authentication required"
+        });
+        return;
+    }
+
+    const userId = req.user.id;
+
+    const filters: FindOptionsWhere<TransferRequest>[] = [];
+
+    if (req.user.role !== "admin") {
+        filters.push({
+            sender: { id: userId }
+        });
+
+        filters.push({
+            recipient: { id: userId }
+        });
+    }
 
     const transferRequests = await transferRepository.find({
+        where: filters,
         relations: {
             bag: true,
             sender: true,
@@ -94,8 +118,15 @@ export async function getAllTransferRequests(req: Request, res: Response) {
 
 export async function createTransferRequest(req: Request, res: Response) {
 
+    if (!req.user) {
+        res.status(401).json({
+            message: "Authentication required"
+        });
+        return;
+        }
+
     const bagId = Number(req.body?.bagId);
-    const senderId = Number(req.body?.senderId);
+    const senderId = req.user.id;
     const recipientId = Number(req.body?.recipientId);
 
     // Validate IDs
@@ -142,7 +173,7 @@ export async function createTransferRequest(req: Request, res: Response) {
 
     // Check ownership
     if (coffeeBag.owner?.id !== sender.id) {
-        res.status(400).json({
+        res.status(403).json({
             message: "Sender does not own this coffee bag"
         });
         return;
@@ -174,13 +205,44 @@ export async function createTransferRequest(req: Request, res: Response) {
     res.status(201).json(savedTransfer);
 }
 
-export async function deleteTransferRequest(req: Request, res: Response) {
+export async function deleteTransferRequest(req: Request, res: Response){
+    if (!req.user) {
+        res.status(401).json({
+            message: "Authentication required"
+        });
+        return;
+    }
 
     const id = Number(req.params.id);
 
     if (!Number.isInteger(id) || id <= 0) {
         res.status(400).json({
             message: "Invalid transfer ID"
+        });
+        return;
+    }
+
+    const transfer = await transferRepository.findOne({
+        where: { id },
+        relations: {
+            sender: true
+        }
+    });
+
+    if (!transfer) {
+        res.status(404).json({
+            message: "Transfer request not found"
+        });
+        return;
+    }
+
+    // Authorization
+    if (
+        transfer.sender.id !== req.user.id &&
+        req.user.role !== "admin"
+    ) {
+        res.status(403).json({
+            message: "You cannot delete this transfer"
         });
         return;
     }

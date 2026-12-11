@@ -1,29 +1,44 @@
+# @name memberLogin
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "member@zetsel.club",
+  "password": "member123"
+}
+
+###
+@memberToken = {{memberLogin.response.body.token}}
+
+
 ### Get all coffee bags (with owner relation)
 GET http://localhost:3000/api/shelf/coffeebags
+Authorization: Bearer {{memberToken}}
 
 
 ### Get single coffee bag
 GET http://localhost:3000/api/shelf/coffeebags/1
-
+Authorization: Bearer {{memberToken}}
 
 ### Get non-existent coffee bag (expect 404)
 GET http://localhost:3000/api/shelf/coffeebags/9999
-
+Authorization: Bearer {{memberToken}}
 
 ### Filter by owner
 GET http://localhost:3000/api/shelf/coffeebags?ownerId=1
-
+Authorization: Bearer {{memberToken}}
 
 ### Filter by partial bean name
 GET http://localhost:3000/api/shelf/coffeebags?bean=Gei
-
+Authorization: Bearer {{memberToken}}
 
 ### Get all transfer requests
 GET http://localhost:3000/api/shelf/transfers
-
+Authorization: Bearer {{memberToken}}
 
 ### Create transfer request (expect 201)
 POST http://localhost:3000/api/shelf/transfers
+Authorization: Bearer {{memberToken}}
 Content-Type: application/json
 
 {
@@ -35,6 +50,7 @@ Content-Type: application/json
 
 ### Invalid transfer request (expect 400)
 POST http://localhost:3000/api/shelf/transfers
+Authorization: Bearer {{memberToken}}
 Content-Type: application/json
 
 {
@@ -46,6 +62,7 @@ Content-Type: application/json
 
 ### Transfer to yourself (expect 400)
 POST http://localhost:3000/api/shelf/transfers
+Authorization: Bearer {{memberToken}}
 Content-Type: application/json
 
 {
@@ -57,6 +74,7 @@ Content-Type: application/json
 
 ### Duplicate transfer (expect 409)
 POST http://localhost:3000/api/shelf/transfers
+Authorization: Bearer {{memberToken}}
 Content-Type: application/json
 
 {
@@ -68,7 +86,9 @@ Content-Type: application/json
 
 ### Delete transfer request (expect 200)
 DELETE http://localhost:3000/api/shelf/transfers/1
+Authorization: Bearer {{memberToken}}
 
 
 ### Delete non-existent transfer (expect 404)
 DELETE http://localhost:3000/api/shelf/transfers/9999
+
