@@ -3,6 +3,13 @@
 import { Entity, PrimaryGeneratedColumn, Column, OneToMany } from "typeorm";
 import { GroupOrderShare } from "./GroupOrderShare.js";
 
+export enum GroupOrderStatus {
+    OPEN = "open",
+    PLACED = "placed",
+    FAILED = "failed",
+    CANCELLED = "cancelled",
+}
+
 // @entity verteld orm dat de class een database tabel represent
 @Entity()
 export class GroupOrder {
@@ -25,7 +32,7 @@ export class GroupOrder {
     closingDate: string;
 
     @Column("text")
-    status: "open" | "placed" | "failed" | "cancelled";  // maken van een enum/ model of iets bij status in plaats van hardgecodeerde statussen. 
+    status: GroupOrderStatus; // maken van een enum/ model of iets bij status in plaats van hardgecodeerde statussen. 
 
     @OneToMany(() => GroupOrderShare, share => share.groupOrder)
     shares?: GroupOrderShare[];
@@ -40,7 +47,7 @@ export class GroupOrder {
         this.starterId = starterId;
         this.minimumGrams = minimumGrams;
         this.closingDate = closingDate;
-        this.status = "open";
+        this.status = GroupOrderStatus.OPEN;;
     }
 }
 
