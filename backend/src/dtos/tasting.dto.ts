@@ -13,6 +13,11 @@ export interface CreateTastingDto {
   beanIds: number[];
 }
 
+// Defines the input for updating a tasting lineup
+export interface UpdateTastingDto {
+  beanIds: number[];
+}
+
 // Defines the bean information returned by the API
 export interface BeanResponseDto {
   id: number;
@@ -104,6 +109,45 @@ export function validateCreateTasting(dto: any): {
     dto.capacity > 12
   ) {
     errors.push("Capacity must be an integer between 2 and 12");
+  }
+
+  // Validate the bean IDs
+  if (!Array.isArray(dto.beanIds) || dto.beanIds.length === 0) {
+    errors.push("At least one bean ID is required");
+  } else {
+
+    // All bean IDs must be positive integers
+    if (!dto.beanIds.every((id: number) =>
+      Number.isInteger(id) && id > 0
+    )) {
+      errors.push("Bean IDs must be positive integers");
+    }
+
+    // Prevent duplicate beans within the same tasting
+    if (new Set(dto.beanIds).size !== dto.beanIds.length) {
+      errors.push("Duplicate bean IDs are not allowed");
+    }
+  }
+
+  return {
+    isValid: errors.length === 0,
+    errors
+  };
+}
+// Validate the incoming data for updating a tasting lineup
+export function validateUpdateTasting(dto: any): {
+  isValid: boolean;
+  errors: string[];
+} {
+
+  const errors: string[] = [];
+
+  // Ensure the request body is a JSON object
+  if (!dto || typeof dto !== "object" || Array.isArray(dto)) {
+    return {
+      isValid: false,
+      errors: ["Request body must be a JSON object"]
+    };
   }
 
   // Validate the bean IDs

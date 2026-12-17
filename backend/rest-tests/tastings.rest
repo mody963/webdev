@@ -7,9 +7,19 @@ Content-Type: application/json
   "email": "member@zetsel.club",
   "password": "member123"
 }
+### 2. Login as Admin
+# @name adminLogin
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@zetsel.club",
+  "password": "admin123"
+}
 
 ###
 @memberToken = {{memberLogin.response.body.token}}
+@adminToken = {{adminLogin.response.body.token}}
 
 ### Get all tastings (expect 200)
 GET http://localhost:3000/api/tastings
@@ -119,4 +129,87 @@ Authorization: Bearer {{memberToken}}
 
 ### Specifieke tasting ophalen
 GET http://localhost:3000/api/tastings/1
+Authorization: Bearer {{memberToken}}
+
+### Create tasting using DTO
+POST http://localhost:3000/api/tastings
+Authorization: Bearer {{memberToken}}
+Content-Type: application/json
+
+{
+  "title": "Lesson 8 DTO Test",
+  "dateTime": "2027-01-15T19:30",
+  "capacity": 6,
+  "beanIds": [3, 1, 4]
+}
+
+### Create tasting with invalid data
+POST http://localhost:3000/api/tastings
+Authorization: Bearer {{memberToken}}
+Content-Type: application/json
+
+{
+  "title": "",
+  "dateTime": "invalid-date",
+  "capacity": 20,
+  "beanIds": [1, 1, 2]
+}
+
+### Create tasting with non-existent bean
+POST http://localhost:3000/api/tastings
+Authorization: Bearer {{memberToken}}
+Content-Type: application/json
+
+{
+  "title": "Unknown Bean Test",
+  "dateTime": "2027-01-15T19:30",
+  "capacity": 6,
+  "beanIds": [1, 9999]
+}
+
+### Update lineup as host (expect 200)
+PATCH http://localhost:3000/api/tastings/6
+Authorization: Bearer {{memberToken}}
+Content-Type: application/json
+
+{
+  "beanIds": [4, 2, 1]
+}
+### Update lineup as non-host admin (expect 403)
+PATCH http://localhost:3000/api/tastings/6
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "beanIds": [1, 2]
+}
+
+### Update lineup with duplicate beans (expect 400)
+PATCH http://localhost:3000/api/tastings/6
+Authorization: Bearer {{memberToken}}
+Content-Type: application/json
+
+{
+  "beanIds": [1, 1, 2]
+}
+### Update lineup with unknown bean (expect 400)
+PATCH http://localhost:3000/api/tastings/6
+Authorization: Bearer {{memberToken}}
+Content-Type: application/json
+
+{
+  "beanIds": [1, 9999]
+}
+
+### Update lineup with existing scores (expect 409)
+PATCH http://localhost:3000/api/tastings/1
+Authorization: Bearer {{memberToken}}
+Content-Type: application/json
+
+{
+  "beanIds": [2, 3, 4]
+}
+
+### Verify updated tasting
+GET http://localhost:3000/api/tastings/6
 Authorization: Bearer {{memberToken}}

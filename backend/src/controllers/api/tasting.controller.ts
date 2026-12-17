@@ -17,6 +17,15 @@ import type {
   BeanResponseDto
 } from "../../dtos/tasting.dto.js";
 
+import {
+  type CreateTastingDto,
+  type UpdateTastingDto,
+  validateCreateTasting,
+  validateUpdateTasting
+} from "../../dtos/tasting.dto.js";
+
+
+
 import type { UserResponseDto } from "../../dtos/user.dto.js";
 import { CuppingScore } from "../../models/CuppingScore.js";
 
@@ -177,7 +186,20 @@ export async function getSingleTasting(req: Request, res: Response) {
 }
 
 export async function createTasting(req: Request, res: Response) {
-  const { title, dateTime, capacity, beanIds } = req.body;
+
+  // Validate the incoming request body
+  const validation = validateCreateTasting(req.body);
+
+  if (!validation.isValid) {
+    return res.status(400).json({
+      errors: validation.errors
+    });
+  }
+
+  // Use the DTO to define the expected input structure
+  const dto: CreateTastingDto = req.body;
+
+  // Retrieve the authenticated user's ID from the JWT
   const userId = req.user?.id;
 
   if (!userId) {
@@ -186,6 +208,7 @@ export async function createTasting(req: Request, res: Response) {
     });
   }
 
+  // Retrieve the authenticated user as the tasting host
   const host = await userRepository.findOneBy({
     id: userId
   });
@@ -195,42 +218,31 @@ export async function createTasting(req: Request, res: Response) {
       message: "User not found"
     });
   }
-  const parsedCapacity = Number(capacity);
 
-  if (
-    !title?.trim() ||
-    !dateTime ||
-    !Array.isArray(beanIds) || //beanIds daadwerkelijk een array is.
-    beanIds.length === 0 || // Er minimaal één bean is opgegeven.
-    !beanIds.every(id => Number.isInteger(id) && id > 0) || //Alle ID's positieve gehele getallen zijn.
-    new Set(beanIds).size !== beanIds.length || // Dezelfde bean niet meerdere keren voorkomt.
-    parsedCapacity < 2 ||
-    parsedCapacity > 12
-  ) {
-    res.status(400).json({
-      message: "Invalid tasting data: title, dateTime, beansID, and capacity (2–12) are required.",
-    });
-    return;
-  }
-
+  // Retrieve all selected beans from the database
   const beans = await beanRepository.findBy({
-    id: In(beanIds) // We controleren hiermee of alle opgegeven beans daadwerkelijk bestaan.
+    id: In(dto.beanIds)
   });
 
-  if (beans.length !== beanIds.length) {
+  // Ensure that all requested beans exist
+  if (beans.length !== dto.beanIds.length) {
     return res.status(400).json({
       message: "One or more beans do not exist"
     });
   }
+
+  // Create a tasting with the authenticated user as host
   const newTasting = new Tasting(
-    title.trim(),
+    dto.title.trim(),
     host,
-    dateTime,
-    parsedCapacity
+    dto.dateTime,
+    dto.capacity
   );
 
   const savedTasting = await tastingRepository.save(newTasting);
-  const lineupItems = beanIds.map((beanId: number, index: number) => {
+
+  // Create lineup items in the order specified by the bean IDs
+  const lineupItems = dto.beanIds.map((beanId, index) => {
     const bean = beans.find(b => b.id === beanId)!;
 
     return new TastingLineupItem(
@@ -240,17 +252,32 @@ export async function createTasting(req: Request, res: Response) {
     );
   });
 
+  // Save the lineup items
   await lineupRepository.save(lineupItems);
+
+  // Reload the tasting with all required relations
   const result = await tastingRepository.findOne({
     where: { id: savedTasting.id },
     relations: {
+      host: true,
+      scores: {
+        attendee: { user: true },
+        lineupItem: { bean: true }
+      },
+      attendees: { user: true },
       lineupItems: { bean: true }
     }
   });
 
-  res.status(201).json(result);
-}
+  if (!result) {
+    return res.status(500).json({
+      message: "Could not retrieve the created tasting"
+    });
+  }
 
+  // Return a response DTO without exposing sensitive data
+  return res.status(201).json(toTastingResponseDto(result));
+}
 export async function signUpMember(req: Request, res: Response) {
   const tastingId = Number(req.params.id);
   const userId = req.user?.id;
@@ -294,4 +321,138 @@ export async function signUpMember(req: Request, res: Response) {
     message: status === AttendeeStatus.CONFIRMED ? "Seat confirmed" : "Added to waiting list",
     status,
   });
+}
+
+// PATCH/PUT /api/tastings/:id (Host only)
+export async function updateTasting(req: Request, res: Response) {
+
+  const tastingId = Number(req.params.id);
+  const userId = req.user?.id;
+
+  // Validate the requested tasting ID
+  if (!Number.isInteger(tastingId) || tastingId <= 0) {
+    return res.status(400).json({
+      message: "Invalid tasting ID"
+    });
+  }
+
+  // Ensure the request is authenticated
+  if (!userId) {
+    return res.status(401).json({
+      message: "Authentication required"
+    });
+  }
+
+  // Validate the incoming update data
+  const validation = validateUpdateTasting(req.body);
+
+  if (!validation.isValid) {
+    return res.status(400).json({
+      errors: validation.errors
+    });
+  }
+
+  const dto: UpdateTastingDto = req.body;
+
+  // Retrieve the tasting and its required relations
+  const tasting = await tastingRepository.findOne({
+    where: { id: tastingId },
+    relations: {
+      host: true,
+      lineupItems: true,
+      scores: true
+    }
+  });
+
+  if (!tasting) {
+    return res.status(404).json({
+      message: "Tasting not found"
+    });
+  }
+
+  // Only the host can update the lineup
+  if (tasting.host.id !== userId) {
+    return res.status(403).json({
+      message: "Only the host can update the lineup"
+    });
+  }
+
+  // Only active tastings can be updated
+  if (tasting.status !== TastingStatus.ACTIVE) {
+    return res.status(409).json({
+      message: "Only active tastings can be updated"
+    });
+  }
+
+  // Prevent changes to a lineup that already has scores
+  if ((tasting.scores ?? []).length > 0) {
+    return res.status(409).json({
+      message: "Cannot update a lineup that already has scores"
+    });
+  }
+
+  // Retrieve the selected beans
+  const beans = await beanRepository.findBy({
+    id: In(dto.beanIds)
+  });
+
+  // Ensure all requested beans exist
+  if (beans.length !== dto.beanIds.length) {
+    return res.status(400).json({
+      message: "One or more beans do not exist"
+    });
+  }
+
+  // Replace the lineup within a single database transaction
+  const updatedTasting = await AppDataSource.transaction(
+    async manager => {
+
+      const transactionLineupRepository =
+        manager.getRepository(TastingLineupItem);
+
+      // Remove the existing lineup items
+      if (tasting.lineupItems.length > 0) {
+        await transactionLineupRepository.remove(
+          tasting.lineupItems
+        );
+      }
+
+      // Create the new lineup in the requested order
+      const newLineupItems = dto.beanIds.map((beanId, index) => {
+        const bean = beans.find(b => b.id === beanId)!;
+
+        return new TastingLineupItem(
+          tasting,
+          bean,
+          index + 1
+        );
+      });
+
+      // Save the updated lineup
+      await transactionLineupRepository.save(newLineupItems);
+
+      // Retrieve the updated tasting with all required relations
+      return manager.getRepository(Tasting).findOne({
+        where: { id: tastingId },
+        relations: {
+          host: true,
+          scores: {
+            attendee: { user: true },
+            lineupItem: { bean: true }
+          },
+          attendees: { user: true },
+          lineupItems: { bean: true }
+        }
+      });
+    }
+  );
+
+  if (!updatedTasting) {
+    return res.status(500).json({
+      message: "Could not retrieve the updated tasting"
+    });
+  }
+
+  // Return the updated tasting as a response DTO
+  return res.json(toTastingResponseDto(updatedTasting));
 }
