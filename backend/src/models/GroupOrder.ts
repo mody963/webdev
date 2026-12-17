@@ -1,7 +1,16 @@
 // net zoals mo de database entery temporery aangemaakt
 // DATABASE ENTITY TEMPORARY
-import { Entity, PrimaryGeneratedColumn, Column, OneToMany } from "typeorm";
+import { Entity, PrimaryGeneratedColumn, Column, OneToMany, ManyToOne, JoinColumn } from "typeorm";
+import { Bean } from "./Bean.js";
+import { User } from "./User.js";
 import { GroupOrderShare } from "./GroupOrderShare.js";
+
+export enum GroupOrderStatus {
+    OPEN = "open",
+    PLACED = "placed",
+    FAILED = "failed",
+    CANCELLED = "cancelled",
+}
 
 // @entity verteld orm dat de class een database tabel represent
 @Entity()
@@ -12,11 +21,13 @@ export class GroupOrder {
     id!: number;
 
     // zegt wat er al colom in de db komt. 
-    @Column("integer")
-    beanId: number;
+    @ManyToOne(() => Bean, { nullable: false })
+    @JoinColumn({ name: "beanId" })
+    bean: Bean;
 
-    @Column("integer")
-    starterId: number;
+    @ManyToOne(() => User, { nullable: false })
+    @JoinColumn({ name: "starterId" })
+    starter: User;
 
     @Column("integer")
     minimumGrams: number;
@@ -25,22 +36,22 @@ export class GroupOrder {
     closingDate: string;
 
     @Column("text")
-    status: "open" | "placed" | "failed" | "cancelled";  // maken van een enum/ model of iets bij status in plaats van hardgecodeerde statussen. 
+    status: GroupOrderStatus; // maken van een enum/ model of iets bij status in plaats van hardgecodeerde statussen. 
 
     @OneToMany(() => GroupOrderShare, share => share.groupOrder)
     shares?: GroupOrderShare[];
 
     constructor(
-        beanId: number,
-        starterId: number,
+        bean: Bean,
+        starter: User,
         minimumGrams: number,
         closingDate: string
     ) {
-        this.beanId = beanId;
-        this.starterId = starterId;
+        this.bean = bean;
+        this.starter = starter;
         this.minimumGrams = minimumGrams;
         this.closingDate = closingDate;
-        this.status = "open";
+        this.status = GroupOrderStatus.OPEN;;
     }
 }
 
