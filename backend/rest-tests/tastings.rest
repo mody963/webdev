@@ -112,3 +112,11 @@ Authorization: Bearer {{memberToken}}
   "capacity": 6,
   "beanIds": [1, 1, 2]
 }
+
+### Alle tastings ophalen
+GET http://localhost:3000/api/tastings
+Authorization: Bearer {{memberToken}}
+
+### Specifieke tasting ophalen
+GET http://localhost:3000/api/tastings/1
+Authorization: Bearer {{memberToken}}

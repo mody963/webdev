@@ -9,11 +9,109 @@ import { User } from "../../models/User.js";
 import { Bean } from "../../models/Bean.js";
 import { TastingLineupItem } from "../../models/TastingLineupItem.js";
 
+import type {
+  TastingResponseDto,
+  TastingAttendeeResponseDto,
+  TastingLineupItemResponseDto,
+  CuppingScoreResponseDto,
+  BeanResponseDto
+} from "../../dtos/tasting.dto.js";
+
+import type { UserResponseDto } from "../../dtos/user.dto.js";
+import { CuppingScore } from "../../models/CuppingScore.js";
+
 const tastingRepository = AppDataSource.getRepository(Tasting);
 const attendeeRepository = AppDataSource.getRepository(TastingAttendee);
 const userRepository = AppDataSource.getRepository(User);
 const beanRepository = AppDataSource.getRepository(Bean);
 const lineupRepository = AppDataSource.getRepository(TastingLineupItem);
+
+// Map a User entity to a response DTO to exclude sensitive data
+function toUserResponseDto(user: User): UserResponseDto {
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    role: user.role
+  };
+}
+
+// Map a Bean entity to a response DTO
+function toBeanResponseDto(bean: Bean): BeanResponseDto {
+  return {
+    id: bean.id,
+    name: bean.name,
+    roaster: bean.roaster,
+    origin: bean.origin,
+    roastLevel: bean.roastLevel,
+    freshnessWindow: bean.freshnessWindow
+  };
+}
+
+// Map a lineup item including its related bean
+function toLineupItemResponseDto(
+  item: TastingLineupItem
+): TastingLineupItemResponseDto {
+
+  return {
+    id: item.id,
+    position: item.position,
+    bean: toBeanResponseDto(item.bean)
+  };
+}
+
+// Map an attendee and exclude sensitive user information
+function toAttendeeResponseDto(
+  attendee: TastingAttendee
+): TastingAttendeeResponseDto {
+
+  return {
+    id: attendee.id,
+    status: attendee.status,
+    signedUpAt: attendee.signedUpAt.toISOString(),
+    user: toUserResponseDto(attendee.user)
+  };
+}
+
+// Map a score including its attendee and lineup item
+function toCuppingScoreResponseDto(
+  score: CuppingScore
+): CuppingScoreResponseDto {
+
+  return {
+    id: score.id,
+    points: score.points,
+    remark: score.remark,
+    attendee: toAttendeeResponseDto(score.attendee),
+    lineupItem: toLineupItemResponseDto(score.lineupItem)
+  };
+}
+
+// Map a tasting and all related entities to response DTOs
+function toTastingResponseDto(
+  tasting: Tasting
+): TastingResponseDto {
+
+  return {
+    id: tasting.id,
+    title: tasting.title,
+    host: toUserResponseDto(tasting.host),
+    dateTime: tasting.dateTime,
+    capacity: tasting.capacity,
+    status: tasting.status,
+
+    attendees: (tasting.attendees ?? [])
+      .map(toAttendeeResponseDto),
+
+    scores: (tasting.scores ?? [])
+      .map(toCuppingScoreResponseDto),
+
+    lineupItems: (tasting.lineupItems ?? [])
+      .map(toLineupItemResponseDto)
+      .sort((a, b) => a.position - b.position)
+  };
+}
+
 
 export async function getAllTastings(req: Request, res: Response) {
   const filters: any = {};
@@ -45,7 +143,12 @@ export async function getAllTastings(req: Request, res: Response) {
     },
   });
 
-  res.json(tastings);
+  // Map all tastings to response DTOs
+  const response: TastingResponseDto[] = tastings.map(
+    toTastingResponseDto
+  );
+
+  return res.json(response);
 }
 
 export async function getSingleTasting(req: Request, res: Response) {
@@ -69,7 +172,8 @@ export async function getSingleTasting(req: Request, res: Response) {
     return;
   }
 
-  res.json(tasting);
+  // Return the tasting as a response DTO
+  return res.json(toTastingResponseDto(tasting));
 }
 
 export async function createTasting(req: Request, res: Response) {
