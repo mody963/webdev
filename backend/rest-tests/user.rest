@@ -1,0 +1,82 @@
+### Register test user
+# @name testRegister
+POST http://localhost:3000/api/auth/register
+Content-Type: application/json
+
+{
+    "name": "DTO Test User",
+    "email": "dto-test@zetsel.club",
+    "password": "test123"
+}
+
+###
+@testUserId = {{testRegister.response.body.id}}
+
+### Login as test user
+# @name testLogin
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "dto-test@zetsel.club",
+    "password": "test123"
+}
+
+###
+@testToken = {{testLogin.response.body.token}}
+
+### Get own user profile
+GET http://localhost:3000/api/users/{{testUserId}}
+Authorization: Bearer {{testToken}}
+
+### Get all users as regular member
+GET http://localhost:3000/api/users
+Authorization: Bearer {{testToken}}
+
+### Update own profile
+PUT http://localhost:3000/api/users/{{testUserId}}
+Authorization: Bearer {{testToken}}
+Content-Type: application/json
+
+{
+    "name": "Updated DTO Test User"
+}
+
+### Update profile with invalid data
+PUT http://localhost:3000/api/users/{{testUserId}}
+Authorization: Bearer {{testToken}}
+Content-Type: application/json
+
+{
+    "name": 123,
+    "email": "invalid-email"
+}
+
+### Login as admin
+# @name adminLogin
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "admin@zetsel.club",
+    "password": "admin123"
+}
+
+###
+@adminToken = {{adminLogin.response.body.token}}
+
+### Get all users as admin
+GET http://localhost:3000/api/users
+Authorization: Bearer {{adminToken}}
+
+### Attempt to delete another user
+DELETE http://localhost:3000/api/users/1
+Authorization: Bearer {{testToken}}
+
+### Delete own test account
+DELETE http://localhost:3000/api/users/{{testUserId}}
+Authorization: Bearer {{testToken}}
+
+### Verify user has been deleted
+GET http://localhost:3000/api/users/{{testUserId}}
+Authorization: Bearer {{adminToken}}
