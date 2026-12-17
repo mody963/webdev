@@ -6,11 +6,17 @@
     <title>Group Order Details </title>
 </head>
 <body>
-    <h1>GroupOrder #<%= groupOrder.id %></h1>
+    <h1>Group Order #<%= groupOrder.id %></h1>
+    <h2>Bean information</h2>
 
-    <p><strong>Bean ID:</strong> <%= groupOrder.beanId %></p>
+    <p><strong>Bean:</strong> <%= groupOrder.bean.name %></p>
 
-    <p><strong>Starter ID:</strong> <%= groupOrder.starterId %></p>
+    <p><strong>Roaster:</strong> <%= groupOrder.bean.roaster %></p>
+    <p><strong>Origin:</strong> <%= groupOrder.bean.origin %></p>
+    <p><strong>Roast level:</strong> <%= groupOrder.bean.roastLevel %></p>
+    <hr>
+
+    <p><strong>Started by:</strong> <%= groupOrder.starter.name %></p>
 
     <p><strong>Minimum Grams:</strong> <%= groupOrder.minimumGrams %></p>
 

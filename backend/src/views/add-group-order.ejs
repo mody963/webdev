@@ -17,8 +17,13 @@
 
     <form action="/add-grouporder" method="post">
         <div>
-            <label>Bean ID:</label><br>
-            <input type="number" name="beanId" required>
+            <label>Bean:</label><br>
+            <select name="beanId" required>
+                <option value="">Select a bean</option>
+                <% beans.forEach(bean => { %>
+                    <option value="<%= bean.id %>"><%= bean.name %> - <%= bean.roaster %></option>
+                <% }) %>
+            </select>
         </div>
         <br>
         <div>

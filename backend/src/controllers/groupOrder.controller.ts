@@ -78,8 +78,9 @@ async function showSingleGroupOrder(req: Request, res: Response)
     res.render("group-order-detail", {groupOrder});
 }
 
-function showAddGroupOrderPage(req: Request, res: Response) {
-    res.render("add-group-order", { message: null });
+async function showAddGroupOrderPage(req: Request, res: Response) {
+    const beans = await beanRepository.find({select: { id: true, name: true, roaster: true },order: { name: "ASC" }});
+    res.render("add-group-order", { beans, message: null });
 }
 
 async function handleAddGroupOrder(req: Request, res: Response) {
@@ -120,8 +121,7 @@ async function handleAddGroupOrder(req: Request, res: Response) {
     );
     await groupOrderRepository.save(groupOrder);
 
-    // Render pagina met succes message
-    res.render("add-group-order", { message: "Group order successfully added!" });
+    res.redirect(303, `/grouporder/${groupOrder.id}`);
 }
 
 
