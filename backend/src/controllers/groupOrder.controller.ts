@@ -43,7 +43,10 @@ async function updateOrderStatuses() {
 async function showGroupOrders(req: Request, res: Response) {
     // haalt de grouporders op uit de db met .find() beetje t zelfde als SELECT * FROM group_order
     await updateOrderStatuses();
-    const groupOrders = await groupOrderRepository.find({ relations:{shares:{member:true}}});
+    const groupOrders = await groupOrderRepository.find({relations: {bean: true,starter: true,shares: {member: true}},
+        select: {starter: {id: true,name: true},
+            shares: {id: true,grams: true,
+                member: {id: true,name: true}}}});
     res.render("group-orders", { groupOrders });
 }
 
