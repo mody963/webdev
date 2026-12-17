@@ -30,3 +30,30 @@ GET http://localhost:3000/api/grouporders?status=cancelled
 
 ### GET without filter
 GET http://localhost:3000/api/grouporders
+
+### GET invalid status
+GET http://localhost:3000/api/grouporders?status=invalid
+
+### GET empty status
+GET http://localhost:3000/api/grouporders?status=
+
+### GET minimumGrams
+GET http://localhost:3000/api/grouporders?minimumGrams=500
+
+### GET negative minimumGrams
+GET http://localhost:3000/api/grouporders?minimumGrams=-100
+
+### GET zero minimumGrams
+GET http://localhost:3000/api/grouporders?minimumGrams=0
+
+### GET invalid minimumGrams
+GET http://localhost:3000/api/grouporders?minimumGrams=abc
+
+### GET decimal minimumGrams
+GET http://localhost:3000/api/grouporders?minimumGrams=100.5
+
+### GET combined filters
+GET http://localhost:3000/api/grouporders?status=open&minimumGrams=500
+
+### GET invalid combined filters
+GET http://localhost:3000/api/grouporders?status=invalid&minimumGrams=500

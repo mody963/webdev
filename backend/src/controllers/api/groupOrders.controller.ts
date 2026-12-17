@@ -1,34 +1,64 @@
 import type { Request, Response } from "express";
 import { AppDataSource } from "../../data-source.js";
-import { GroupOrder } from "../../models/GroupOrder.js";
+import { GroupOrder, GroupOrderStatus } from "../../models/GroupOrder.js";
 import { updateOrderStatuses } from "../groupOrder.controller.js";
-import { MoreThanOrEqual } from "typeorm";
+import { MoreThanOrEqual, type FindOptionsWhere } from "typeorm";
 
 const groupOrderRepository = AppDataSource.getRepository(GroupOrder);
+
+// bepalen welke gegevens er teruggegeven worden aan de frontend
+function formatGroupOrder(order: GroupOrder) {
+    return {
+        id: order.id,
+        bean: order.bean,
+        starter: {id: order.starter.id, name: order.starter.name},
+        minimumGrams: order.minimumGrams,
+        closingDate: order.closingDate,
+        status: order.status,
+        shares: order.shares?.map(share => ({
+            id: share.id,
+            grams: share.grams,
+            member: {id: share.member.id, name: share.member.name}
+        })) ?? []
+    };
+}
 
 async function getAllGroupOrders(req: Request, res: Response) 
 {
     await updateOrderStatuses();
 
-    const filters: any = {};
+    const filters: FindOptionsWhere<GroupOrder> = {};
 
-    if (req.query.status) {filters.status = req.query.status;}
+    if (req.query.status !== undefined) 
+        {
+            const status = req.query.status;
+
+            if (typeof status !== "string" || !Object.values(GroupOrderStatus).includes(status as GroupOrderStatus)) 
+                {
+                    res.status(400).json({message: "Invalid group order status"});
+                    return;
+                }
+
+            filters.status = status as GroupOrderStatus;
+        }
 
 
-        if (req.query.minimumGrams !== undefined) {
+    if (req.query.minimumGrams !== undefined) 
+    {
         const minimumGrams = Number(req.query.minimumGrams);
 
-        if (!Number.isFinite(minimumGrams) || minimumGrams <= 0) {res.status(400).json({message: "Invalid minimumGrams"});return;}
+        if (!Number.isInteger(minimumGrams) || minimumGrams <= 0) {res.status(400).json({message: "Invalid minimumGrams"});return;}
 
-        filters.minimumGrams = MoreThanOrEqual(minimumGrams);}
+        filters.minimumGrams = MoreThanOrEqual(minimumGrams);
+    }
 
     const groupOrders = await groupOrderRepository.find({
-        where: filters,
-        relations: {shares: { member: true}},
-        select: {shares: { id: true, grams: true, member: { id: true, name: true}}}
+    where: filters,
+    relations: {bean: true, starter: true, shares: {member: true}},
+    select: {starter: {id: true, name: true}, shares: {id: true, grams: true, member: {id: true, name: true}}}
     });
 
-    res.json(groupOrders.map(order => ({...order, shares: order.shares?.map(share => ({ id: share.id, grams: share.grams, member: { id: share.member?.id, name: share.member?.name}}))})));
+    res.json(groupOrders.map(formatGroupOrder));
 }
 
 
@@ -44,11 +74,12 @@ async function getGroupOrderById(req: Request, res: Response) {
 
     const groupOrder = await groupOrderRepository.findOne({
         where: { id },
-        relations: {shares: { member: true}},
-        select: { shares: { id: true, grams: true, member: { id: true, name: true}}}});
+        relations: {bean: true, starter: true, shares: {member: true}},
+        select: {starter: {id: true, name: true}, shares: {id: true, grams: true, member: {id: true, name: true}}}});
 
     if (!groupOrder) { res.status(404).json({ message: "GroupOrder not found"});return;}
 
-    res.json({...groupOrder, shares: groupOrder.shares?.map(share => ({ id: share.id, grams: share.grams, member: {id: share.member?.id, name: share.member?.name}}))});}
+        res.json(formatGroupOrder(groupOrder));
+}
 
 export { getAllGroupOrders, getGroupOrderById };
