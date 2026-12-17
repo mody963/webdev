@@ -1,5 +1,4 @@
 import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, Unique} from "typeorm";
-
 import {GroupOrder} from "./GroupOrder.js";
 import { User } from "./User.js";
 
@@ -18,15 +17,20 @@ export class GroupOrderShare{
 
     // meerdere shares bij 1 order
     @ManyToOne(()=> GroupOrder, order => order.shares, {nullable: false})
-    groupOrder?: GroupOrder;
+    groupOrder: GroupOrder;
 
     // de share maar gekoppeld aan 1 gebruiker. 
     @ManyToOne(() => User, {nullable: false})
-    member?: User;
+    member: User;
 
-    constructor(grams: number)
-    {
+    constructor(
+    grams: number,
+    groupOrder: GroupOrder,
+    member: User
+)   {
         this.grams = grams;
+        this.groupOrder = groupOrder;
+        this.member = member;
     }
 
 }
