@@ -5,10 +5,13 @@ import { updateOrderStatuses } from "../groupOrder.controller.js";
 import { MoreThanOrEqual, type FindOptionsWhere } from "typeorm";
 import { Bean } from "../../models/Bean.js";
 import { User } from "../../models/User.js";
+import { GroupOrderShare } from "../../models/GroupOrderShare.js";
+
 
 const groupOrderRepository = AppDataSource.getRepository(GroupOrder);
 const beanRepository = AppDataSource.getRepository(Bean);
 const userRepository = AppDataSource.getRepository(User);
+const shareRepository = AppDataSource.getRepository(GroupOrderShare);
 
 // bepalen welke gegevens er teruggegeven worden aan de frontend
 function formatGroupOrder(order: GroupOrder) {
@@ -144,4 +147,67 @@ async function createGroupOrder(req: Request, res: Response) {
     res.status(201).json(formatGroupOrder(savedGroupOrder));
 }
 
-export { getAllGroupOrders, getGroupOrderById, createGroupOrder };
+
+async function addOrUpdateShare(req: Request, res: Response) {
+
+    const orderId = Number(req.params.id);
+    const { grams } = req.body ?? {};
+
+    if (!req.user) { 
+        res.status(401).json({message: "Authentication required"});
+        return;
+    }
+
+    // controleren of de meeg  egeven gegevens geldig zijn
+    if (!Number.isInteger(orderId) || orderId <= 0 ||
+        !Number.isInteger(grams) || grams <= 0) {
+        res.status(400).json({message: "Invalid share data"});
+        return;
+    }
+
+    await updateOrderStatuses();
+
+    // controleren of de grouporder bestaad
+    const groupOrder = await groupOrderRepository.findOneBy({id: orderId});
+
+    if (!groupOrder) {
+        res.status(404).json({message: "Group order not found"});
+        return;
+    }
+
+    const today = new Date().toISOString().split("T")[0]!;
+
+    // controleren of de grouporder nog open  is  
+    if (groupOrder.status !== GroupOrderStatus.OPEN || groupOrder.closingDate <= today) {
+        res.status(409).json({message: "Group order is no longer open"});
+        return;
+    }
+
+    const member = await userRepository.findOneBy({id: req.user.id});
+
+    if (!member) {
+        res.status(404).json({message: "Member not found"});
+        return;
+    }
+
+    // controleren of de user al deelneemt aan deze grouporder
+    let share = await shareRepository.findOne({
+        where: {groupOrder: {id: orderId}, member: {id: member.id}}
+    });
+
+    const isNewShare = !share;  
+
+    // bestaande share aanpassen of een nieuwe aanmaken
+    if (share) {share.grams = grams;}
+    else {share = new GroupOrderShare(grams, groupOrder, member);}
+
+    const savedShare = await shareRepository.save(share);
+ 
+    res.status(isNewShare ? 201 : 200).json({
+        id: savedShare.id,
+        grams: savedShare.grams,
+        groupOrderId: groupOrder.id,
+        member: {id: member.id, name: member.name}
+    }); 
+} 
+export { getAllGroupOrders, getGroupOrderById, createGroupOrder, addOrUpdateShare };
