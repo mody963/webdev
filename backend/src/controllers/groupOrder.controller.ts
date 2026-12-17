@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 import { AppDataSource } from "../data-source.js";
-import { GroupOrder} from "../models/GroupOrder.js";
+import { GroupOrder, GroupOrderStatus} from "../models/GroupOrder.js";
 import { GroupOrderShare } from '../models/GroupOrderShare.js';
 import { User, UserRole } from "../models/User.js";
 
@@ -15,8 +15,8 @@ async function updateOrderStatuses() {
     // yyyy-mm-dd (net zoals bij de closing date)
     const today = new Date().toISOString().split("T")[0]!;
 
-    const orders = await groupOrderRepository.find({where: { status: "open" }, relations: { shares: true }});
-
+    const orders = await groupOrderRepository.find({where: { status: GroupOrderStatus.OPEN },relations: { shares: true }});
+    
     for (const order of orders) {
 
         if (order.closingDate <= today) {
@@ -25,18 +25,17 @@ async function updateOrderStatuses() {
             const totalGrams = (order.shares || []).reduce((total, share) => total + share.grams, 0);
 
             if (totalGrams >= order.minimumGrams) 
-                {
-                    order.status = "placed";
-                } 
+            {
+                order.status = GroupOrderStatus.PLACED;
+            } 
             else 
-                {
-                    order.status = "failed";
-                }
+            {
+                order.status = GroupOrderStatus.FAILED;
+            }
 
             await groupOrderRepository.update(
-                { id: order.id, status: "open" },
-                { status: order.status }
-            );
+            { id: order.id, status: GroupOrderStatus.OPEN },
+            { status: order.status });
         }
     }
 }
