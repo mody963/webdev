@@ -1,6 +1,7 @@
 // net zoals mo de database entery temporery aangemaakt
 // DATABASE ENTITY TEMPORARY
-import { Entity, PrimaryGeneratedColumn, Column, OneToMany } from "typeorm";
+import { Entity, PrimaryGeneratedColumn, Column, OneToMany, ManyToOne, JoinColumn } from "typeorm";
+import { Bean } from "./Bean.js";
 import { GroupOrderShare } from "./GroupOrderShare.js";
 
 export enum GroupOrderStatus {
@@ -19,8 +20,9 @@ export class GroupOrder {
     id!: number;
 
     // zegt wat er al colom in de db komt. 
-    @Column("integer")
-    beanId: number;
+    @ManyToOne(() => Bean, { nullable: false })
+    @JoinColumn({ name: "beanId" })
+    bean: Bean;
 
     @Column("integer")
     starterId: number;
@@ -38,12 +40,12 @@ export class GroupOrder {
     shares?: GroupOrderShare[];
 
     constructor(
-        beanId: number,
+        bean: Bean,
         starterId: number,
         minimumGrams: number,
         closingDate: string
     ) {
-        this.beanId = beanId;
+        this.bean = bean;
         this.starterId = starterId;
         this.minimumGrams = minimumGrams;
         this.closingDate = closingDate;
