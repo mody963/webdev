@@ -2,6 +2,7 @@
 // DATABASE ENTITY TEMPORARY
 import { Entity, PrimaryGeneratedColumn, Column, OneToMany, ManyToOne, JoinColumn } from "typeorm";
 import { Bean } from "./Bean.js";
+import { User } from "./User.js";
 import { GroupOrderShare } from "./GroupOrderShare.js";
 
 export enum GroupOrderStatus {
@@ -24,8 +25,9 @@ export class GroupOrder {
     @JoinColumn({ name: "beanId" })
     bean: Bean;
 
-    @Column("integer")
-    starterId: number;
+    @ManyToOne(() => User, { nullable: false })
+    @JoinColumn({ name: "starterId" })
+    starter: User;
 
     @Column("integer")
     minimumGrams: number;
@@ -41,12 +43,12 @@ export class GroupOrder {
 
     constructor(
         bean: Bean,
-        starterId: number,
+        starter: User,
         minimumGrams: number,
         closingDate: string
     ) {
         this.bean = bean;
-        this.starterId = starterId;
+        this.starter = starter;
         this.minimumGrams = minimumGrams;
         this.closingDate = closingDate;
         this.status = GroupOrderStatus.OPEN;;
