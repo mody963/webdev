@@ -3,11 +3,12 @@ import { AppDataSource } from "../data-source.js";
 import { GroupOrder, GroupOrderStatus} from "../models/GroupOrder.js";
 import { GroupOrderShare } from '../models/GroupOrderShare.js';
 import { User, UserRole } from "../models/User.js";
-
+import { Bean } from "../models/Bean.js";
 
 const groupOrderRepository = AppDataSource.getRepository(GroupOrder);
 const shareRepository = AppDataSource.getRepository(GroupOrderShare);
 const userRepository = AppDataSource.getRepository(User);
+const beanRepository = AppDataSource.getRepository(Bean);
 
 async function updateOrderStatuses() {
 
@@ -52,7 +53,6 @@ async function showGroupOrders(req: Request, res: Response) {
 
 async function showSinglleGroupOrder(req: Request, res: Response)
 {
-    await updateOrderStatuses();
     const id = Number(req.params.id);
 
     if (!Number.isInteger(id) || id <= 0)
@@ -61,7 +61,13 @@ async function showSinglleGroupOrder(req: Request, res: Response)
         return;
     }
 
-    const groupOrder = await groupOrderRepository.findOne({where: {id: id}, relations:{shares:{member:true}}});
+    await updateOrderStatuses();
+    
+    const groupOrder = await groupOrderRepository.findOne({where: { id },
+        relations: {bean: true,starter: true,shares: {member: true}},
+        select: {starter: {id: true,name: true},
+            shares: {id: true,grams: true,
+                member: {id: true,name: true}}}});
 
     if (!groupOrder)
     {
@@ -82,19 +88,35 @@ async function handleAddGroupOrder(req: Request, res: Response) {
     const beanId = Number(data.beanId);
     const starterId = Number(data.starterId);
     const minimumGrams = Number(data.minimumGrams);
+    const closingDate = data.closingDate;
 
-    if (!Number.isInteger(beanId) || beanId <= 0 || !Number.isInteger(starterId) || starterId <= 0 || !Number.isInteger(minimumGrams) || minimumGrams <= 0 ||!data.closingDate)
+    if (!Number.isInteger(beanId) || beanId <= 0 || !Number.isInteger(starterId) || starterId <= 0 || !Number.isInteger(minimumGrams) || minimumGrams <= 0 ||!closingDate)
         {
             res.status(400).send("Invalid group order data");
             return;
         }
 
+    const bean = await beanRepository.findOneBy({id: beanId});
+
+    if (!bean)
+    {
+        res.status(404).send("Bean not found");
+        return;
+    }
+
+    const starter = await userRepository.findOneBy({id: starterId});
+
+    if (!starter)
+    {
+        res.status(404).send("User not found");
+        return;
+    }
     // Create en add the new group order
     const groupOrder = new GroupOrder(
-        beanId,
-        starterId,
+        bean,
+        starter,
         minimumGrams,
-        data.closingDate
+        closingDate
     );
     await groupOrderRepository.save(groupOrder);
 
