@@ -1,5 +1,5 @@
 import express from "express";
-import {getAllGroupOrders, getGroupOrderById} from "../../controllers/api/groupOrders.controller.js";
+import {getAllGroupOrders, getGroupOrderById, createGroupOrder} from "../../controllers/api/groupOrders.controller.js";
 
 const router = express.Router();
 

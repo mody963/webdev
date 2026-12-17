@@ -3,8 +3,12 @@ import { AppDataSource } from "../../data-source.js";
 import { GroupOrder, GroupOrderStatus } from "../../models/GroupOrder.js";
 import { updateOrderStatuses } from "../groupOrder.controller.js";
 import { MoreThanOrEqual, type FindOptionsWhere } from "typeorm";
+import { Bean } from "../../models/Bean.js";
+import { User } from "../../models/User.js";
 
 const groupOrderRepository = AppDataSource.getRepository(GroupOrder);
+const beanRepository = AppDataSource.getRepository(Bean);
+const userRepository = AppDataSource.getRepository(User);
 
 // bepalen welke gegevens er teruggegeven worden aan de frontend
 function formatGroupOrder(order: GroupOrder) {
@@ -82,4 +86,62 @@ async function getGroupOrderById(req: Request, res: Response) {
         res.json(formatGroupOrder(groupOrder));
 }
 
-export { getAllGroupOrders, getGroupOrderById };
+async function createGroupOrder(req: Request, res: Response) {
+
+    const { beanId, minimumGrams, closingDate } = req.body ?? {};
+
+    // controleren of de gebruiker is ingelogd
+    if (!req.user) {
+            res.status(401).json({message: "Authentication required"});
+        return;
+    }
+
+    // controleren of de meegegeven gegevens geldig zijn
+    if (!Number.isInteger(beanId) || beanId <= 0 ||
+        !Number.isInteger(minimumGrams) || minimumGrams <= 0 ||
+        typeof closingDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(closingDate)) {
+        res.status(400).json({message: "Invalid group order data"});
+        return;
+    }
+
+    // controleren of de datum daadwerkelijk bestaat
+    const date = new Date(closingDate);
+
+    if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== closingDate) {
+        res.status(400).json({message: "Invalid closing date"});
+        return;
+    }
+
+    // controleren of de sluitingsdatum in de toekomst ligt
+    const today = new Date().toISOString().split("T")[0]!;
+
+    if (closingDate <= today) { 
+        res.status(400).json({message: "Closing date must be in the future"});
+        return; 
+    }
+
+    // controleren of de bean bestaat
+    const bean = await beanRepository.findOneBy({id: beanId});
+
+    if (!bean) {
+        res.status(404).json({message: " Bean not found"});
+        return;
+    }
+
+    // starter ophalen dmv het token
+    const starter = await userRepository.findOneBy({id: req.user.id});
+
+    if (!starter) {
+        res.status(404).json({message: "User not found"});
+        return;
+    }
+
+    // nieuwe grouporder aanmaken en opslaan
+    const groupOrder = new GroupOrder(bean, starter, minimumGrams, closingDate);
+
+    const savedGroupOrder = await groupOrderRepository.save(groupOrder); 
+
+    res.status(201).json(formatGroupOrder(savedGroupOrder));
+}
+
+export { getAllGroupOrders, getGroupOrderById, createGroupOrder };
