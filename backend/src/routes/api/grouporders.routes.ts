@@ -4,10 +4,12 @@ import { authenticateToken } from "../../middleware/auth.middleware.js";
 
 const router = express.Router();
 
+router.use(authenticateToken);
+
 router.get("/", getAllGroupOrders);
 router.get("/:id", getGroupOrderById);
-router.post("/", authenticateToken, createGroupOrder);
-router.put("/:id/shares/me", authenticateToken, addOrUpdateShare);
-router.patch("/:id/cancel", authenticateToken, cancelGroupOrder);
+router.post("/", createGroupOrder);
+router.put("/:id/shares/me", addOrUpdateShare);
+router.patch("/:id/cancel", cancelGroupOrder);
 
 export default router;
