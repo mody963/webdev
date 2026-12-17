@@ -51,7 +51,7 @@ async function showGroupOrders(req: Request, res: Response) {
     res.render("group-orders", { groupOrders });
 }
 
-async function showSinglleGroupOrder(req: Request, res: Response)
+async function showSingleGroupOrder(req: Request, res: Response)
 {
     const id = Number(req.params.id);
 
@@ -251,4 +251,4 @@ async function handleCancelGroupOrder(req: Request, res: Response) {
 }
 
 
-export { showGroupOrders, showAddGroupOrderPage, handleAddGroupOrder, showSinglleGroupOrder, handleAddShare, updateOrderStatuses, handleCancelGroupOrder};
+export { showGroupOrders, showAddGroupOrderPage, handleAddGroupOrder, showSingleGroupOrder, handleAddShare, updateOrderStatuses, handleCancelGroupOrder};
