@@ -1,5 +1,5 @@
 import { AppDataSource } from "../data-source.js";
-import { User } from "../models/User.js";
+import { User, UserRole } from "../models/User.js";
 import { hashPassword } from "./password.js";
 
 
@@ -16,7 +16,7 @@ export async function seedUsers() {
       name: "Club Admin",
       email: adminEmail,
       password_hash: adminHash,
-      role: "admin",
+      role: UserRole.ADMIN,
     });
     await userRepository.save(admin);
     console.log("Seeded admin user (admin@zetsel.club)");
@@ -31,7 +31,7 @@ export async function seedUsers() {
       name: "Club Member",
       email: memberEmail,
       password_hash: memberHash,
-      role: "user",
+      role: UserRole.USER,
     });
     await userRepository.save(regularMember);
     console.log("Seeded regular member (member@zetsel.club)");

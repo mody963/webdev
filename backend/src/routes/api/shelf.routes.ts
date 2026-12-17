@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { authenticateToken } from "../../middleware/auth.middleware.js";
 
 import {
     getAllCoffeeBags,
@@ -9,6 +10,7 @@ import {
 } from "../../controllers/api/shelf.controller.js";
 
 const router = Router();
+router.use(authenticateToken);
 
 router.get("/coffeebags", getAllCoffeeBags);
 

@@ -2,7 +2,7 @@ import type { Request, Response } from 'express';
 import { AppDataSource } from "../data-source.js";
 import { GroupOrder} from "../models/GroupOrder.js";
 import { GroupOrderShare } from '../models/GroupOrderShare.js';
-import { User } from "../models/User.js";
+import { User, UserRole } from "../models/User.js";
 
 
 const groupOrderRepository = AppDataSource.getRepository(GroupOrder);
@@ -206,7 +206,7 @@ async function handleCancelGroupOrder(req: Request, res: Response) {
         }
 
     // Alleen de starter of committee ding  mag annuleren
-    if (groupOrder.starterId !== member.id && member.role !== "committee")
+    if (groupOrder.starterId !== member.id && member.role !== UserRole.ADMIN)
         {
             res.status(403).send("You cannot cancel this order");
             return;

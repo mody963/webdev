@@ -1,16 +1,14 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne } from "typeorm";
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, Unique } from "typeorm";
 import { Tasting } from "./Tasting.js";
+import { TastingAttendee } from "./TastingAttendee.js";
+import { TastingLineupItem } from "./TastingLineupItem.js";
 
+//CuppingScore: beoordeling gekoppeld aan een aanmelding en lineup-item.
 @Entity()
+@Unique(["attendee", "lineupItem"])
 export class CuppingScore {
   @PrimaryGeneratedColumn()
   id!: number;
-
-  @Column("text")
-  memberName: string;
-
-  @Column("text")
-  beanName: string;
 
   @Column("real")
   points: number;
@@ -18,17 +16,32 @@ export class CuppingScore {
   @Column("text")
   remark: string;
 
-  // Relation: Many scores belong to one tasting
-  @ManyToOne(() => Tasting, (tasting) => tasting.scores)
-  tasting?: Tasting | undefined;
+  @ManyToOne(() => Tasting, (tasting) => tasting.scores, {
+    nullable: false,
+    onDelete: "CASCADE",
+  })
+  tasting!: Tasting;
+  @ManyToOne(() => TastingAttendee, {
+    nullable: false
+  })
+  attendee: TastingAttendee;
 
-  constructor(memberName: string, beanName: string, points: number, remark: string, tasting?: Tasting) {
-    this.memberName = memberName;
-    this.beanName = beanName;
+  @ManyToOne(() => TastingLineupItem, {
+    nullable: false
+  })
+  lineupItem: TastingLineupItem;
+
+  constructor(
+    attendee: TastingAttendee,
+    lineupItem: TastingLineupItem,
+    points: number,
+    remark: string,
+    tasting: Tasting
+  ) {
+    this.attendee = attendee;
+    this.lineupItem = lineupItem;
     this.points = points;
     this.remark = remark;
-    if (tasting !== undefined) {
-      this.tasting = tasting;
-    }
+    this.tasting = tasting;
   }
 }
