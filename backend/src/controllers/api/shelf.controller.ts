@@ -11,7 +11,35 @@ const coffeeBagRepository = AppDataSource.getRepository(CoffeeBag);
 const transferRepository = AppDataSource.getRepository(TransferRequest);
 const userRepository = AppDataSource.getRepository(User);
 
+function toPublicUser(user: User) {
+    return {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role
+    };
+}
 
+function toCoffeeBagResponse(bag: CoffeeBag) {
+    return {
+        id: bag.id,
+        bean: bag.bean,
+        roaster: bag.roaster,
+        grams: bag.grams,
+        bagFreshness: bag.bagFreshness,
+        finished: bag.finished,
+        owner: bag.owner ? toPublicUser(bag.owner) : undefined
+    };
+}
+
+function toTransferResponse(transfer: TransferRequest) {
+    return {
+        id: transfer.id,
+        bag: toCoffeeBagResponse(transfer.bag),
+        sender: toPublicUser(transfer.sender),
+        recipient: toPublicUser(transfer.recipient)
+    };
+}
 
 
 export async function getAllCoffeeBags(req: Request, res: Response) {
@@ -48,7 +76,7 @@ export async function getAllCoffeeBags(req: Request, res: Response) {
         }
     });
 
-    res.json(coffeeBags);
+    res.json(coffeeBags.map(toCoffeeBagResponse));
 }
 
 export async function getSingleCoffeeBag(req: Request, res: Response) {
@@ -76,7 +104,7 @@ export async function getSingleCoffeeBag(req: Request, res: Response) {
         return;
     }
 
-    res.json(coffeeBag);
+    res.json(toCoffeeBagResponse(coffeeBag));
 }
 
 export async function getAllTransferRequests(
@@ -113,7 +141,7 @@ export async function getAllTransferRequests(
         }
     });
 
-    res.json(transferRequests);
+    res.json(transferRequests.map(toTransferResponse));
 }
 
 export async function createTransferRequest(req: Request, res: Response) {
@@ -202,7 +230,7 @@ export async function createTransferRequest(req: Request, res: Response) {
 
     const savedTransfer = await transferRepository.save(transfer);
 
-    res.status(201).json(savedTransfer);
+    res.status(201).json(toTransferResponse(savedTransfer));
 }
 
 export async function deleteTransferRequest(req: Request, res: Response){

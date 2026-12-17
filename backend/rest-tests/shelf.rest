@@ -1,3 +1,6 @@
+###
+#Mebers login 
+
 # @name memberLogin
 POST http://localhost:3000/api/auth/login
 Content-Type: application/json
@@ -10,6 +13,60 @@ Content-Type: application/json
 ###
 @memberToken = {{memberLogin.response.body.token}}
 
+
+### Login Willem
+# @name willemLogin
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "willem@zetsel.club",
+    "password": "Password123!"
+}
+
+###
+@willemToken = {{willemLogin.response.body.token}}
+
+### Login Sara
+# @name saraLogin
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "sara@zetsel.club",
+    "password": "Password123!"
+}
+
+###
+@saraToken = {{saraLogin.response.body.token}}
+
+### Login Admin
+# @name adminLogin
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "admin@zetsel.club",
+    "password": "admin123"
+}
+
+###
+@adminToken = {{adminLogin.response.body.token}}
+
+### Without token (expect 401)
+GET http://localhost:3000/api/shelf/coffeebags
+
+### Invalid token (expect 403)
+GET http://localhost:3000/api/shelf/coffeebags
+Authorization: Bearer invalidToken
+
+### Valid token (expect 200)
+GET http://localhost:3000/api/shelf/coffeebags
+Authorization: Bearer {{willemToken}}
+
+###
+GET http://localhost:3000/api/shelf/coffeebags
+Authorization: Bearer {{memberToken}}
 
 ### Get all coffee bags (with owner relation)
 GET http://localhost:3000/api/shelf/coffeebags
@@ -38,13 +95,12 @@ Authorization: Bearer {{memberToken}}
 
 ### Create transfer request (expect 201)
 POST http://localhost:3000/api/shelf/transfers
-Authorization: Bearer {{memberToken}}
+Authorization: Bearer {{willemToken}}
 Content-Type: application/json
 
 {
     "bagId": 1,
-    "senderId": 1,
-    "recipientId": 2
+    "recipientId": 4
 }
 
 
@@ -79,8 +135,8 @@ Content-Type: application/json
 
 {
     "bagId": 1,
-    "senderId": 1,
-    "recipientId": 2
+    "senderId": 3,
+    "recipientId": 4
 }
 
 
