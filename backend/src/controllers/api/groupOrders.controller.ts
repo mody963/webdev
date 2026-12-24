@@ -6,7 +6,8 @@ import { MoreThanOrEqual, type FindOptionsWhere } from "typeorm";
 import { Bean } from "../../models/Bean.js";
 import { User, UserRole  } from "../../models/User.js";
 import { GroupOrderShare } from "../../models/GroupOrderShare.js";
-
+import type {CreateGroupOrderDto, GroupOrderShareDto, GroupOrderResponseDto, GroupOrderShareResponseDto} from "../../dtos/groupOrder.dto.js";
+import { validateCreateGroupOrder, validateGroupOrderShare } from "../../dtos/groupOrder.dto.js";
 
 const groupOrderRepository = AppDataSource.getRepository(GroupOrder);
 const beanRepository = AppDataSource.getRepository(Bean);
@@ -14,7 +15,7 @@ const userRepository = AppDataSource.getRepository(User);
 const shareRepository = AppDataSource.getRepository(GroupOrderShare);
 
 // bepalen welke gegevens er teruggegeven worden aan de frontend
-function formatGroupOrder(order: GroupOrder) {
+function formatGroupOrder(order: GroupOrder): GroupOrderResponseDto {
     return {
         id: order.id,
         bean: order.bean,
