@@ -4,7 +4,7 @@ import { GroupOrder, GroupOrderStatus} from "../models/GroupOrder.js";
 import { GroupOrderShare } from '../models/GroupOrderShare.js';
 import { User, UserRole } from "../models/User.js";
 import { Bean } from "../models/Bean.js";
-import { MoreThanOrEqual, type FindOptionsWhere } from "typeorm";
+
 
 const groupOrderRepository = AppDataSource.getRepository(GroupOrder);
 const shareRepository = AppDataSource.getRepository(GroupOrderShare);
