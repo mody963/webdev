@@ -91,46 +91,28 @@ async function getGroupOrderById(req: Request, res: Response) {
 }
 
 async function createGroupOrder(req: Request, res: Response) {
-
-    const { beanId, minimumGrams, closingDate } = req.body ?? {};
-
     // controleren of de gebruiker is ingelogd
     if (!req.user) {
-            res.status(401).json({message: "Authentication required"});
+        res.status(401).json({message: "Authentication is wel required"});
         return;
     }
 
-    // controleren of de meegegeven gegevens geldig zijn
-    if (!Number.isInteger(beanId) || beanId <= 0 ||
-        !Number.isInteger(minimumGrams) || minimumGrams <= 0 ||
-        typeof closingDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(closingDate)) {
-        res.status(400).json({message: "Invalid group order data"});
+    const validation = validateCreateGroupOrder(req.body);
+
+    if (!validation.isValid) {
+        res.status(400).json({errors: validation.errors});
         return;
     }
 
-    // controleren of de datum daadwerkelijk bestaat
-    const date = new Date(closingDate);
-
-    if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== closingDate) {
-        res.status(400).json({message: "Invalid closing date"});
-        return;
-    }
-
-    // controleren of de sluitingsdatum in de toekomst ligt
-    const today = new Date().toISOString().split("T")[0]!;
-
-    if (closingDate <= today) { 
-        res.status(400).json({message: "Closing date must be in the future"});
-        return; 
-    }
+    const dto: CreateGroupOrderDto = req.body;
 
     // controleren of de bean bestaat
-    const bean = await beanRepository.findOneBy({id: beanId});
+    const bean = await beanRepository.findOneBy({id: dto.beanId});
 
     if (!bean) {
-        res.status(404).json({message: " Bean not found"});
+        res.status(404).json({message: "Bean not found"}); 
         return;
-    }
+ }    
 
     // starter ophalen dmv het token
     const starter = await userRepository.findOneBy({id: req.user.id});
@@ -138,13 +120,13 @@ async function createGroupOrder(req: Request, res: Response) {
     if (!starter) {
         res.status(404).json({message: "User not found"});
         return;
-    }
+    } 
 
-    // nieuwe grouporder aanmaken en opslaan
-    const groupOrder = new GroupOrder(bean, starter, minimumGrams, closingDate);
+    // nieuwe grouporder aanmaken enn  opslaan 
+    const groupOrder = new GroupOrder(bean, starter, dto.minimumGrams, dto.closingDate);
 
     const savedGroupOrder = await groupOrderRepository.save(groupOrder); 
-
+  
     res.status(201).json(formatGroupOrder(savedGroupOrder));
 }
 
@@ -152,7 +134,6 @@ async function createGroupOrder(req: Request, res: Response) {
 async function addOrUpdateShare(req: Request, res: Response) {
 
     const orderId = Number(req.params.id);
-    const { grams } = req.body ?? {};
 
     if (!req.user) { 
         res.status(401).json({message: "Authentication required"});
@@ -160,11 +141,20 @@ async function addOrUpdateShare(req: Request, res: Response) {
     }
 
     // controleren of de meeg  egeven gegevens geldig zijn
-    if (!Number.isInteger(orderId) || orderId <= 0 ||
-        !Number.isInteger(grams) || grams <= 0) {
-        res.status(400).json({message: "Invalid share data"});
+    if (!Number.isInteger(orderId) || orderId <= 0) {
+        res.status(400).json({message: "Invalid group order ID"});
         return;
     }
+
+    
+    const validation = validateGroupOrderShare(req.body);
+
+    if (!validation.isValid) {
+        res.status(400).json({errors: validation.errors});
+        return;
+    }
+
+    const dto: GroupOrderShareDto = req.body;
 
     await updateOrderStatuses();
 
@@ -199,19 +189,18 @@ async function addOrUpdateShare(req: Request, res: Response) {
     const isNewShare = !share;  
 
     // bestaande share aanpassen of een nieuwe aanmaken
-    if (share) {share.grams = grams;}
-    else {share = new GroupOrderShare(grams, groupOrder, member);}
+    if (share) {share.grams = dto.grams;}
+    else {share = new GroupOrderShare(dto.grams, groupOrder, member);}
 
     const savedShare = await shareRepository.save(share);
- 
-    res.status(isNewShare ? 201 : 200).json({
+    const response: GroupOrderShareResponseDto & {groupOrderId: number} = {
         id: savedShare.id,
         grams: savedShare.grams,
         groupOrderId: groupOrder.id,
         member: {id: member.id, name: member.name}
-    }); 
-} 
+    };
 
+    res.status(isNewShare ? 201 : 200).json(response);}
 async function cancelGroupOrder(req: Request, res: Response) {
 
     const orderId = Number(req.params.id);
