@@ -1,16 +1,19 @@
 export interface Participant {
+  memberId?: number
   name: string
   grams: number
 }
  
 export interface GroupOrder {
   id: number
+  beanId?: number
   bean: string
   minimumGrams: number
   closingDate: string
+  starterId?: number
   starter: string
   participants: Participant[]
-  status: 'open' | 'closed'
+  status: 'open' | 'closed' | 'placed' | 'failed' | 'cancelled'
 }
 
 export interface GroupOrderBean {
@@ -47,4 +50,8 @@ export interface CreateGroupOrder {
   beanId: number
   minimumGrams: number
   closingDate: string
+}
+
+export interface AddOrUpdateShare {
+  grams: number
 }
