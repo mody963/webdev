@@ -1,5 +1,25 @@
 import { ref, computed, watch } from 'vue'
-import type { GroupOrder } from '../types/GroupOrders'
+import type { GroupOrder, GroupOrderResponse } from '../types/GroupOrders'
+
+
+// de info van de backend om zetten naar de formatting van de frontend. (data mapping) 
+export function mapGroupOrder(order: GroupOrderResponse): GroupOrder {
+  return {
+    id: order.id,
+    beanId: order.bean.id,
+    bean: order.bean.name,
+    starterId: order.starter.id,
+    starter: order.starter.name,
+    minimumGrams: order.minimumGrams,
+    closingDate: order.closingDate,
+    participants: order.shares.map(share => ({
+      memberId: share.member.id,
+      name: share.member.name,
+      grams: share.grams
+    })),
+    status: order.status
+  }
+}
  
 export function useGroupOrders() {
 
