@@ -1,0 +1,4 @@
+Pagina	URL
+Alle GroupOrders	http://localhost:3000/grouporder
+Specifieke GroupOrder	http://localhost:3000/grouporder/1
+Nieuwe GroupOrder aanmaken	http://localhost:3000/add-grouporder
