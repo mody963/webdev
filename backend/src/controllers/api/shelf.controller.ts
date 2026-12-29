@@ -10,12 +10,14 @@ import { User } from "../../models/User.js";
 import type {
     CreateTransferRequestDto,
     CoffeeBagResponseDto,
+    UpdateCoffeeBagDto,
     TransferRequestResponseDto,
     CreateCoffeeBagDto
 } from "../../dtos/shelf.dto.js";
 
 import {
     validateCreateCoffeeBag,
+    validateUpdateCoffeeBag,
     validateCreateTransferRequest
 } from "../../dtos/shelf.dto.js";
 
@@ -166,6 +168,67 @@ export async function createCoffeeBag(req: Request, res: Response) {
     const savedCoffeeBag = await coffeeBagRepository.save(coffeeBag);
 
     res.status(201).json(toCoffeeBagResponse(savedCoffeeBag));
+}
+
+export async function updateCoffeeBag(req: Request, res: Response) {
+
+    if (!req.user) {
+        res.status(401).json({
+            message: "Authentication required"
+        });
+        return;
+    }
+
+    const id = Number(req.params.id);
+
+    if (!Number.isInteger(id) || id <= 0) {
+        res.status(400).json({
+            message: "Invalid coffee bag ID"
+        });
+        return;
+    }
+
+    // Validate request body
+    const validation = validateUpdateCoffeeBag(req.body);
+
+    if (!validation.isValid) {
+        res.status(400).json({
+            errors: validation.errors
+        });
+        return;
+    }
+
+    const dto: UpdateCoffeeBagDto = req.body;
+
+    // Retrieve coffee bag
+    const coffeeBag = await coffeeBagRepository.findOne({
+        where: { id },
+        relations: { owner: true }
+    });
+
+    if (!coffeeBag) {
+        res.status(404).json({
+            message: "Coffee bag not found"
+        });
+        return;
+    }
+
+    // Check ownership
+    if (coffeeBag.owner?.id !== req.user.id) {
+        res.status(403).json({
+            message: "You cannot update this coffee bag"
+        });
+        return;
+    }
+
+    // Update provided fields
+    if (dto.finished !== undefined) {
+        coffeeBag.finished = dto.finished;
+    }
+
+    const updatedCoffeeBag = await coffeeBagRepository.save(coffeeBag);
+
+    res.status(200).json(toCoffeeBagResponse(updatedCoffeeBag));
 }
 
 

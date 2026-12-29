@@ -5,6 +5,7 @@ import {
     getAllCoffeeBags,
     getSingleCoffeeBag,
     createCoffeeBag,
+    updateCoffeeBag,
     getAllTransferRequests,
     createTransferRequest,
     deleteTransferRequest
@@ -18,6 +19,8 @@ router.get("/coffeebags", getAllCoffeeBags);
 router.get("/coffeebags/:id", getSingleCoffeeBag);
 
 router.post("/coffeebags", createCoffeeBag);
+
+router.patch("/coffeebags/:id", updateCoffeeBag);
 
 router.get("/transfers", getAllTransferRequests);
 
