@@ -10,10 +10,12 @@ import { User } from "../../models/User.js";
 import type {
     CreateTransferRequestDto,
     CoffeeBagResponseDto,
-    TransferRequestResponseDto
+    TransferRequestResponseDto,
+    CreateCoffeeBagDto
 } from "../../dtos/shelf.dto.js";
 
 import {
+    validateCreateCoffeeBag,
     validateCreateTransferRequest
 } from "../../dtos/shelf.dto.js";
 
@@ -118,6 +120,54 @@ export async function getSingleCoffeeBag(req: Request, res: Response) {
 
     res.json(toCoffeeBagResponse(coffeeBag));
 }
+
+export async function createCoffeeBag(req: Request, res: Response) {
+
+    if (!req.user) {
+        res.status(401).json({
+            message: "Authentication required"
+        });
+        return;
+    }
+
+    // Validate request body
+    const validation = validateCreateCoffeeBag(req.body);
+
+    if (!validation.isValid) {
+        res.status(400).json({
+            errors: validation.errors
+        });
+        return;
+    }
+
+    const dto: CreateCoffeeBagDto = req.body;
+
+    // Retrieve owner
+    const owner = await userRepository.findOneBy({
+        id: req.user.id
+    });
+
+    if (!owner) {
+        res.status(404).json({
+            message: "User not found"
+        });
+        return;
+    }
+
+    // Create coffee bag
+    const coffeeBag = new CoffeeBag(
+        owner,
+        dto.bean,
+        dto.roaster,
+        dto.grams,
+        dto.bagFreshness
+    );
+
+    const savedCoffeeBag = await coffeeBagRepository.save(coffeeBag);
+
+    res.status(201).json(toCoffeeBagResponse(savedCoffeeBag));
+}
+
 
 export async function getAllTransferRequests(
     req: Request,

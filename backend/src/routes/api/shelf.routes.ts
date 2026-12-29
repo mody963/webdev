@@ -4,6 +4,7 @@ import { authenticateToken } from "../../middleware/auth.middleware.js";
 import {
     getAllCoffeeBags,
     getSingleCoffeeBag,
+    createCoffeeBag,
     getAllTransferRequests,
     createTransferRequest,
     deleteTransferRequest
@@ -15,6 +16,8 @@ router.use(authenticateToken);
 router.get("/coffeebags", getAllCoffeeBags);
 
 router.get("/coffeebags/:id", getSingleCoffeeBag);
+
+router.post("/coffeebags", createCoffeeBag);
 
 router.get("/transfers", getAllTransferRequests);
 
