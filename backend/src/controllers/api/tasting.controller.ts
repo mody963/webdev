@@ -4,7 +4,7 @@ import { Like, In } from "typeorm";
 import { AppDataSource } from "../../data-source.js";
 import { Tasting, TastingStatus } from "../../models/Tasting.js";
 import { TastingAttendee, AttendeeStatus } from "../../models/TastingAttendee.js";
-import { User } from "../../models/User.js";
+import { User, UserRole } from "../../models/User.js";
 
 import { Bean } from "../../models/Bean.js";
 import { TastingLineupItem } from "../../models/TastingLineupItem.js";
@@ -280,6 +280,14 @@ export async function createTasting(req: Request, res: Response) {
 }
 export async function signUpMember(req: Request, res: Response) {
   const tastingId = Number(req.params.id);
+    // Validate the tasting ID before querying the database
+  if (!Number.isInteger(tastingId) || tastingId <= 0) {
+    return res.status(400).json({
+      message: "Invalid tasting ID"
+    });
+    
+  }
+  
   const userId = req.user?.id;
 
   if (!userId) {
@@ -292,6 +300,12 @@ export async function signUpMember(req: Request, res: Response) {
   });
   if (!tasting) {
     return res.status(404).json({ message: "Tasting not found" });
+  }
+  // Only active tastings accept new signups
+  if (tasting.status !== TastingStatus.ACTIVE) {
+    return res.status(409).json({
+      message: "Tasting is not active"
+    });
   }
 
   const user = await userRepository.findOneBy({ id: userId });
@@ -321,6 +335,87 @@ export async function signUpMember(req: Request, res: Response) {
     message: status === AttendeeStatus.CONFIRMED ? "Seat confirmed" : "Added to waiting list",
     status,
   });
+}
+
+export async function cancelSignup(req: Request, res: Response) {
+  const tastingId = Number(req.params.id);
+
+  // Validate the tasting ID before querying the database
+  if (!Number.isInteger(tastingId) || tastingId <= 0) {
+    return res.status(400).json({
+      message: "Invalid tasting ID"
+    });
+  }
+
+  const userId = req.user?.id;
+
+  if (!userId) {
+    return res.status(401).json({
+      message: "Authentication required"
+    });
+  }
+
+  const tasting = await tastingRepository.findOne({
+    where: { id: tastingId },
+    relations: { attendees: { user: true } }
+  });
+
+  if (!tasting) {
+    return res.status(404).json({
+      message: "Tasting not found"
+    });
+  }
+
+  // Find the authenticated member's signup
+  const attendee = tasting.attendees?.find(
+    a => a.user.id === userId
+  );
+
+  if (!attendee) {
+    return res.status(404).json({
+      message: "Signup not found"
+    });
+  }
+
+  // Keep existing scores and their relations intact
+  const existingScore = await AppDataSource
+    .getRepository(CuppingScore)
+    .findOneBy({ attendee: { id: attendee.id } });
+
+  if (existingScore) {
+    return res.status(409).json({
+      message: "Cannot remove a signup with existing scores"
+    });
+  }
+
+  const wasConfirmed = attendee.status === AttendeeStatus.CONFIRMED;
+  // Verwijderen en doorschuiven samen uitvoeren
+  await AppDataSource.transaction(async (manager) => {
+    const repository = manager.getRepository(TastingAttendee);
+
+    await repository.remove(attendee);
+
+    // Promote the earliest waiting member when a seat becomes free
+    if (wasConfirmed) {
+      const nextAttendee = await repository.findOne({
+        where: {
+          tasting: { id: tastingId },
+          status: AttendeeStatus.WAITING
+        },
+        order: {
+          signedUpAt: "ASC",
+          id: "ASC"
+        }
+      });
+
+      if (nextAttendee) {
+        nextAttendee.status = AttendeeStatus.CONFIRMED;
+        await repository.save(nextAttendee);
+      }
+    }
+  });
+
+  res.status(204).send();
 }
 
 // PATCH/PUT /api/tastings/:id (Host only)
@@ -455,4 +550,51 @@ export async function updateTasting(req: Request, res: Response) {
 
   // Return the updated tasting as a response DTO
   return res.json(toTastingResponseDto(updatedTasting));
+}
+export async function cancelTasting(req: Request, res: Response) {
+  const tastingId = Number(req.params.id);
+  const user = req.user;
+
+  if (!user) {
+    return res.status(401).json({
+      message: "Authentication required"
+    });
+  }
+
+  if (!Number.isInteger(tastingId) || tastingId <= 0) {
+    return res.status(400).json({
+      message: "Invalid tasting ID"
+    });
+  }
+
+  const tasting = await tastingRepository.findOne({
+    where: { id: tastingId },
+    relations: { host: true }
+  });
+
+  if (!tasting) {
+    return res.status(404).json({
+      message: "Tasting not found"
+    });
+  }
+
+  // Only the host or committee can cancel a tasting
+  if (tasting.host.id !== user.id && user.role !== UserRole.ADMIN) {
+    return res.status(403).json({
+      message: "Only the host or committee can cancel this tasting"
+    });
+  }
+
+  // Only active tastings can be cancelled
+  if (tasting.status !== TastingStatus.ACTIVE) {
+    return res.status(409).json({
+      message: "Tasting is not active"
+    });
+  }
+
+  tasting.status = TastingStatus.CANCELLED;
+
+  await tastingRepository.save(tasting);
+
+  res.status(204).send();
 }

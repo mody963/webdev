@@ -17,6 +17,7 @@ Content-Type: application/json
   "password": "admin123"
 }
 
+
 ###
 @memberToken = {{memberLogin.response.body.token}}
 @adminToken = {{adminLogin.response.body.token}}
@@ -212,4 +213,86 @@ Content-Type: application/json
 
 ### Verify updated tasting
 GET http://localhost:3000/api/tastings/6
+Authorization: Bearer {{memberToken}}
+
+### Create waiting list test
+# @name waitingListTest
+POST http://localhost:3000/api/tastings
+Content-Type: application/json
+Authorization: Bearer {{memberToken}}
+
+{
+  "title": "Waiting List Test",
+  "dateTime": "2027-01-20T19:30",
+  "capacity": 2,
+  "beanIds": [1, 2, 3]
+}
+
+
+### Login Willem
+# @name willemLogin
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "willem@zetsel.club",
+  "password": "Password123!"
+}
+
+###
+@willemToken = {{willemLogin.response.body.token}}
+
+### Login Sara
+# @name saraLogin
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "sara@zetsel.club",
+  "password": "Password123!"
+}
+
+###
+@saraToken = {{saraLogin.response.body.token}}
+
+### Signup Willem (expect waiting)
+POST http://localhost:3000/api/tastings/7/signups
+Authorization: Bearer {{willemToken}}
+
+### Signup Sara (expect waiting)
+POST http://localhost:3000/api/tastings/7/signups
+Authorization: Bearer {{saraToken}}
+
+### Cancel Club Member signup (expect 204)
+DELETE http://localhost:3000/api/tastings/7/signups/me
+Authorization: Bearer {{memberToken}}
+
+### Verify FIFO waiting list promotion
+GET http://localhost:3000/api/tastings/7
+Authorization: Bearer {{memberToken}}
+###
+@waitingListId = {{waitingListTest.response.body.id}}
+
+### Signup
+POST http://localhost:3000/api/tastings/7/signups
+Authorization: Bearer {{adminToken}}
+
+### Cancel tasting as unrelated member (expect 403)
+PATCH http://localhost:3000/api/tastings/7/cancel
+Authorization: Bearer {{willemToken}}
+
+### Cancel tasting as host (expect 204)
+PATCH http://localhost:3000/api/tastings/7/cancel
+Authorization: Bearer {{memberToken}}
+
+### Verify cancelled status (expect 200)
+GET http://localhost:3000/api/tastings/7
+Authorization: Bearer {{memberToken}}
+
+### Signup for cancelled tasting (expect 409)
+POST http://localhost:3000/api/tastings/7/signups
+Authorization: Bearer {{memberToken}}
+
+### Cancel tasting again (expect 409)
+PATCH http://localhost:3000/api/tastings/7/cancel
 Authorization: Bearer {{memberToken}}
