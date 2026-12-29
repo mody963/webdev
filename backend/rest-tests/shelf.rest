@@ -1,22 +1,25 @@
-###
-#Mebers login 
+@baseUrl = http://localhost:3000/api
 
+### ==========================================
+### AUTHENTICATION
+### ==========================================
+
+### Login Member
 # @name memberLogin
-POST http://localhost:3000/api/auth/login
+POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
 {
-  "email": "member@zetsel.club",
-  "password": "member123"
+    "email": "member@zetsel.club",
+    "password": "member123"
 }
 
 ###
 @memberToken = {{memberLogin.response.body.token}}
 
-
 ### Login Willem
 # @name willemLogin
-POST http://localhost:3000/api/auth/login
+POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
 {
@@ -29,7 +32,7 @@ Content-Type: application/json
 
 ### Login Sara
 # @name saraLogin
-POST http://localhost:3000/api/auth/login
+POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
 {
@@ -42,7 +45,7 @@ Content-Type: application/json
 
 ### Login Admin
 # @name adminLogin
-POST http://localhost:3000/api/auth/login
+POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
 {
@@ -53,98 +56,335 @@ Content-Type: application/json
 ###
 @adminToken = {{adminLogin.response.body.token}}
 
+
+### ==========================================
+### LESSON 7 - AUTHENTICATION
+### ==========================================
+
 ### Without token (expect 401)
-GET http://localhost:3000/api/shelf/coffeebags
+GET {{baseUrl}}/shelf/coffeebags
 
 ### Invalid token (expect 403)
-GET http://localhost:3000/api/shelf/coffeebags
+GET {{baseUrl}}/shelf/coffeebags
 Authorization: Bearer invalidToken
 
 ### Valid token (expect 200)
-GET http://localhost:3000/api/shelf/coffeebags
+GET {{baseUrl}}/shelf/coffeebags
 Authorization: Bearer {{willemToken}}
 
-###
-GET http://localhost:3000/api/shelf/coffeebags
+
+### ==========================================
+### LESSON 5 - COFFEE BAGS
+### ==========================================
+
+### Get all coffee bags (expect 200)
+GET {{baseUrl}}/shelf/coffeebags
 Authorization: Bearer {{memberToken}}
 
-### Get all coffee bags (with owner relation)
-GET http://localhost:3000/api/shelf/coffeebags
-Authorization: Bearer {{memberToken}}
-
-
-### Get single coffee bag
-GET http://localhost:3000/api/shelf/coffeebags/1
+### Get single coffee bag (expect 200)
+GET {{baseUrl}}/shelf/coffeebags/1
 Authorization: Bearer {{memberToken}}
 
 ### Get non-existent coffee bag (expect 404)
-GET http://localhost:3000/api/shelf/coffeebags/9999
+GET {{baseUrl}}/shelf/coffeebags/9999
 Authorization: Bearer {{memberToken}}
 
-### Filter by owner
-GET http://localhost:3000/api/shelf/coffeebags?ownerId=1
+### Invalid coffee bag ID (expect 400)
+GET {{baseUrl}}/shelf/coffeebags/-1
 Authorization: Bearer {{memberToken}}
 
-### Filter by partial bean name
-GET http://localhost:3000/api/shelf/coffeebags?bean=Gei
+### Filter by owner Willem (expect 200)
+GET {{baseUrl}}/shelf/coffeebags?ownerId=3
 Authorization: Bearer {{memberToken}}
 
-### Get all transfer requests
-GET http://localhost:3000/api/shelf/transfers
+### Invalid owner filter (expect 400)
+GET {{baseUrl}}/shelf/coffeebags?ownerId=-1
 Authorization: Bearer {{memberToken}}
 
-### Create transfer request (expect 201)
-POST http://localhost:3000/api/shelf/transfers
+### Filter by partial bean name (expect 200)
+GET {{baseUrl}}/shelf/coffeebags?bean=Gei
+Authorization: Bearer {{memberToken}}
+
+### Combined filters (expect 200)
+GET {{baseUrl}}/shelf/coffeebags?ownerId=3&bean=Gei
+Authorization: Bearer {{memberToken}}
+
+
+### ==========================================
+### LESSON 8 - DTO VALIDATION
+### ==========================================
+
+### Invalid data types (expect 400)
+POST {{baseUrl}}/shelf/transfers
 Authorization: Bearer {{willemToken}}
 Content-Type: application/json
 
 {
-    "bagId": 1,
-    "recipientId": 4
+    "bagId": "1",
+    "recipientId": "4"
 }
 
+### Missing fields (expect 400)
+POST {{baseUrl}}/shelf/transfers
+Authorization: Bearer {{willemToken}}
+Content-Type: application/json
 
-### Invalid transfer request (expect 400)
-POST http://localhost:3000/api/shelf/transfers
-Authorization: Bearer {{memberToken}}
+{}
+
+### Negative IDs (expect 400)
+POST {{baseUrl}}/shelf/transfers
+Authorization: Bearer {{willemToken}}
 Content-Type: application/json
 
 {
     "bagId": -1,
-    "senderId": 1,
-    "recipientId": 2
+    "recipientId": -4
 }
 
+### Decimal IDs (expect 400)
+POST {{baseUrl}}/shelf/transfers
+Authorization: Bearer {{willemToken}}
+Content-Type: application/json
 
-### Transfer to yourself (expect 400)
-POST http://localhost:3000/api/shelf/transfers
-Authorization: Bearer {{memberToken}}
+{
+    "bagId": 1.5,
+    "recipientId": 4.5
+}
+
+### Zero IDs (expect 400)
+POST {{baseUrl}}/shelf/transfers
+Authorization: Bearer {{willemToken}}
+Content-Type: application/json
+
+{
+    "bagId": 0,
+    "recipientId": 0
+}
+
+### Test CoffeeBag response DTO (expect 200)
+# Response must not contain password_hash
+GET {{baseUrl}}/shelf/coffeebags
+Authorization: Bearer {{willemToken}}
+
+### Test single CoffeeBag response DTO (expect 200)
+GET {{baseUrl}}/shelf/coffeebags/1
+Authorization: Bearer {{willemToken}}
+
+
+### ==========================================
+### TRANSFER REQUESTS - CREATE
+### ==========================================
+
+### Create valid transfer request (expect 201)
+# @name createTransfer
+POST {{baseUrl}}/shelf/transfers
+Authorization: Bearer {{willemToken}}
 Content-Type: application/json
 
 {
     "bagId": 1,
-    "senderId": 1,
-    "recipientId": 1
-}
-
-
-### Duplicate transfer (expect 409)
-POST http://localhost:3000/api/shelf/transfers
-Authorization: Bearer {{memberToken}}
-Content-Type: application/json
-
-{
-    "bagId": 1,
-    "senderId": 3,
     "recipientId": 4
 }
 
+###
+@transferId = {{createTransfer.response.body.id}}
 
-### Delete transfer request (expect 200)
-DELETE http://localhost:3000/api/shelf/transfers/1
+### Transfer to yourself (expect 400)
+POST {{baseUrl}}/shelf/transfers
+Authorization: Bearer {{willemToken}}
+Content-Type: application/json
+
+{
+    "bagId": 1,
+    "recipientId": 3
+}
+
+### Transfer without ownership (expect 403)
+POST {{baseUrl}}/shelf/transfers
+Authorization: Bearer {{saraToken}}
+Content-Type: application/json
+
+{
+    "bagId": 1,
+    "recipientId": 3
+}
+
+### Duplicate transfer (expect 409)
+POST {{baseUrl}}/shelf/transfers
+Authorization: Bearer {{willemToken}}
+Content-Type: application/json
+
+{
+    "bagId": 1,
+    "recipientId": 4
+}
+
+### Non-existent coffee bag (expect 404)
+POST {{baseUrl}}/shelf/transfers
+Authorization: Bearer {{willemToken}}
+Content-Type: application/json
+
+{
+    "bagId": 9999,
+    "recipientId": 4
+}
+
+### Non-existent recipient (expect 404)
+POST {{baseUrl}}/shelf/transfers
+Authorization: Bearer {{willemToken}}
+Content-Type: application/json
+
+{
+    "bagId": 1,
+    "recipientId": 9999
+}
+
+
+### ==========================================
+### TRANSFER REQUESTS - READ AUTHORIZATION
+### ==========================================
+
+### Get transfers as Willem (expect 200)
+# Should contain the created transfer
+GET {{baseUrl}}/shelf/transfers
+Authorization: Bearer {{willemToken}}
+
+### Get transfers as Sara (expect 200)
+# Should contain the received transfer
+GET {{baseUrl}}/shelf/transfers
+Authorization: Bearer {{saraToken}}
+
+### Get transfers as Member (expect 200)
+# Should not contain Willem's transfer
+GET {{baseUrl}}/shelf/transfers
 Authorization: Bearer {{memberToken}}
 
+### Get all transfers as Admin (expect 200)
+GET {{baseUrl}}/shelf/transfers
+Authorization: Bearer {{adminToken}}
+
+
+### ==========================================
+### TRANSFER REQUESTS - DELETE AUTHORIZATION
+### ==========================================
+
+### Delete without authentication (expect 401)
+DELETE {{baseUrl}}/shelf/transfers/{{transferId}}
+
+### Delete as unrelated Member (expect 403)
+DELETE {{baseUrl}}/shelf/transfers/{{transferId}}
+Authorization: Bearer {{memberToken}}
+
+### Delete as recipient Sara (expect 403)
+DELETE {{baseUrl}}/shelf/transfers/{{transferId}}
+Authorization: Bearer {{saraToken}}
+
+### Delete as sender Willem (expect 200)
+DELETE {{baseUrl}}/shelf/transfers/{{transferId}}
+Authorization: Bearer {{willemToken}}
+
+### Delete already deleted transfer (expect 404)
+DELETE {{baseUrl}}/shelf/transfers/{{transferId}}
+Authorization: Bearer {{willemToken}}
 
 ### Delete non-existent transfer (expect 404)
-DELETE http://localhost:3000/api/shelf/transfers/9999
+DELETE {{baseUrl}}/shelf/transfers/9999
+Authorization: Bearer {{willemToken}}
 
+### Delete invalid transfer ID (expect 400)
+DELETE {{baseUrl}}/shelf/transfers/-1
+Authorization: Bearer {{willemToken}}
+
+
+### ==========================================
+### ADMIN DELETE TEST
+### ==========================================
+
+### Create new transfer for admin test (expect 201)
+# @name createAdminTestTransfer
+POST {{baseUrl}}/shelf/transfers
+Authorization: Bearer {{willemToken}}
+Content-Type: application/json
+
+{
+    "bagId": 1,
+    "recipientId": 4
+}
+
+###
+@adminTestTransferId = {{createAdminTestTransfer.response.body.id}}
+
+### Delete transfer as admin (expect 200)
+DELETE {{baseUrl}}/shelf/transfers/{{adminTestTransferId}}
+Authorization: Bearer {{adminToken}}
+
+
+
+### Create coffee bag (expect 201)
+# @name createCoffeeBag
+POST {{baseUrl}}/shelf/coffeebags
+Authorization: Bearer {{willemToken}}
+Content-Type: application/json
+
+{
+    "bean": "Geisha",
+    "roaster": "Manhattan Coffee",
+    "grams": 250,
+    "bagFreshness": "Fresh"
+}
+
+###
+@newBagId = {{createCoffeeBag.response.body.id}}
+
+### Invalid coffee bag (expect 400)
+POST {{baseUrl}}/shelf/coffeebags
+Authorization: Bearer {{willemToken}}
+Content-Type: application/json
+
+{
+    "bean": "",
+    "roaster": "",
+    "grams": -250,
+    "bagFreshness": ""
+}
+
+
+### Mark coffee bag as finished (expect 200)
+PATCH {{baseUrl}}/shelf/coffeebags/{{newBagId}}
+Authorization: Bearer {{willemToken}}
+Content-Type: application/json
+
+{
+    "finished": true
+}
+
+### Update without ownership (expect 403)
+PATCH {{baseUrl}}/shelf/coffeebags/{{newBagId}}
+Authorization: Bearer {{saraToken}}
+Content-Type: application/json
+
+{
+    "finished": false
+}
+
+### Invalid update DTO (expect 400)
+PATCH {{baseUrl}}/shelf/coffeebags/{{newBagId}}
+Authorization: Bearer {{willemToken}}
+Content-Type: application/json
+
+{
+    "finished": "true"
+}
+
+### Update non-existent coffee bag (expect 404)
+PATCH {{baseUrl}}/shelf/coffeebags/9999
+Authorization: Bearer {{willemToken}}
+Content-Type: application/json
+
+{
+    "finished": true
+}
+
+### Verify coffee bag update (expect 200)
+GET {{baseUrl}}/shelf/coffeebags/{{newBagId}}
+Authorization: Bearer {{willemToken}}
