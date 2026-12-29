@@ -7,11 +7,23 @@ import { CoffeeBag } from "../../models/CoffeeBag.js";
 import { TransferRequest } from "../../models/TransferRequest.js";
 import { User } from "../../models/User.js";
 
+import type {
+    CreateTransferRequestDto,
+    CoffeeBagResponseDto,
+    TransferRequestResponseDto
+} from "../../dtos/shelf.dto.js";
+
+import {
+    validateCreateTransferRequest
+} from "../../dtos/shelf.dto.js";
+
+import type { UserResponseDto } from "../../dtos/user.dto.js";
+
 const coffeeBagRepository = AppDataSource.getRepository(CoffeeBag);
 const transferRepository = AppDataSource.getRepository(TransferRequest);
 const userRepository = AppDataSource.getRepository(User);
 
-function toPublicUser(user: User) {
+function toPublicUser(user: User): UserResponseDto {
     return {
         id: user.id,
         name: user.name,
@@ -20,7 +32,7 @@ function toPublicUser(user: User) {
     };
 }
 
-function toCoffeeBagResponse(bag: CoffeeBag) {
+function toCoffeeBagResponse(bag: CoffeeBag): CoffeeBagResponseDto {
     return {
         id: bag.id,
         bean: bag.bean,
@@ -32,7 +44,7 @@ function toCoffeeBagResponse(bag: CoffeeBag) {
     };
 }
 
-function toTransferResponse(transfer: TransferRequest) {
+function toTransferResponse(transfer: TransferRequest): TransferRequestResponseDto {
     return {
         id: transfer.id,
         bag: toCoffeeBagResponse(transfer.bag),
@@ -153,21 +165,22 @@ export async function createTransferRequest(req: Request, res: Response) {
         return;
         }
 
-    const bagId = Number(req.body?.bagId);
-    const senderId = req.user.id;
-    const recipientId = Number(req.body?.recipientId);
+   // Validate request body
+    const validation = validateCreateTransferRequest(req.body);
 
-    // Validate IDs
-    if (
-        !Number.isInteger(bagId) || bagId <= 0 ||
-        !Number.isInteger(senderId) || senderId <= 0 ||
-        !Number.isInteger(recipientId) || recipientId <= 0
-    ) {
+    if (!validation.isValid) {
         res.status(400).json({
-            message: "All IDs must be valid positive integers"
+            errors: validation.errors
         });
         return;
     }
+
+    // Create DTO
+    const dto: CreateTransferRequestDto = req.body;
+
+    const bagId = dto.bagId;
+    const senderId = req.user.id;
+    const recipientId = dto.recipientId;
 
     // Retrieve models
     const coffeeBag = await coffeeBagRepository.findOne({
