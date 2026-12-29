@@ -1,7 +1,33 @@
 import { ref, computed, watch } from 'vue'
-import type { GroupOrder } from '../types/GroupOrders'
+import type { GroupOrder, GroupOrderResponse } from '../types/GroupOrders'
+
+const API_URL = 'http://localhost:3000/api/grouporders'
+
+// de info van de backend om zetten naar de formatting van de frontend. (data mapping) 
+export function mapGroupOrder(order: GroupOrderResponse): GroupOrder {
+  return {
+    id: order.id,
+    beanId: order.bean.id,
+    bean: order.bean.name,
+    starterId: order.starter.id,
+    starter: order.starter.name,
+    minimumGrams: order.minimumGrams,
+    closingDate: order.closingDate,
+    participants: order.shares.map(share => ({
+      memberId: share.member.id,
+      name: share.member.name,
+      grams: share.grams
+    })),
+    status: order.status
+  }
+}
  
 export function useGroupOrders() {
+
+  // bijhouden of de gegevens nog opgehaald worden en of er errors zijn
+  const loading = ref(false)
+  const error = ref<string | null>(null)
+  const apiOrders = ref<GroupOrder[]>([])
 
   // READ
   // Load initial state from localStorage
@@ -50,10 +76,38 @@ export function useGroupOrders() {
  
   // beide bijgehouden vanuit de lijst zodra er een verandering is
   const openOrders = computed(() => orders.value.filter(o => o.status === 'open'))
-  const closedOrders = computed(() => orders.value.filter(o => o.status === 'closed'))
+  const closedOrders = computed(() => orders.value.filter(o => o.status !== 'open'))
  
   function getTotalGrams(order: GroupOrder): number {
     return order.participants.reduce((sum, p) => sum + p.grams, 0)
+  }
+
+  // alle grouporders ophalen vanuit de backend
+  async function fetchGroupOrders(token: string) {
+
+    loading.value = true
+    error.value = null
+
+    try {
+      const response = await fetch(API_URL, {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      })
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch group orders (${response.status})`)
+      }
+
+      const data: GroupOrderResponse[] = await response.json()
+
+      apiOrders.value = data.map(mapGroupOrder)
+
+    } catch (err) {
+      error.value = err instanceof Error ? err.message : 'Something went wrong'
+    } finally {
+      loading.value = false
+    }
   }
  
   // CREATE
@@ -110,6 +164,10 @@ export function useGroupOrders() {
     updateOrder,
     deleteOrder,
     joinOrder,
-    closeOrder
+    closeOrder,
+    apiOrders,
+    loading,
+    error,
+    fetchGroupOrders
   }
 }

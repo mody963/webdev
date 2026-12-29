@@ -7,11 +7,55 @@ import { CoffeeBag } from "../../models/CoffeeBag.js";
 import { TransferRequest } from "../../models/TransferRequest.js";
 import { User } from "../../models/User.js";
 
+import type {
+    CreateTransferRequestDto,
+    CoffeeBagResponseDto,
+    UpdateCoffeeBagDto,
+    TransferRequestResponseDto,
+    CreateCoffeeBagDto
+} from "../../dtos/shelf.dto.js";
+
+import {
+    validateCreateCoffeeBag,
+    validateUpdateCoffeeBag,
+    validateCreateTransferRequest
+} from "../../dtos/shelf.dto.js";
+
+import type { UserResponseDto } from "../../dtos/user.dto.js";
+
 const coffeeBagRepository = AppDataSource.getRepository(CoffeeBag);
 const transferRepository = AppDataSource.getRepository(TransferRequest);
 const userRepository = AppDataSource.getRepository(User);
 
+function toPublicUser(user: User): UserResponseDto {
+    return {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role
+    };
+}
 
+function toCoffeeBagResponse(bag: CoffeeBag): CoffeeBagResponseDto {
+    return {
+        id: bag.id,
+        bean: bag.bean,
+        roaster: bag.roaster,
+        grams: bag.grams,
+        bagFreshness: bag.bagFreshness,
+        finished: bag.finished,
+        owner: bag.owner ? toPublicUser(bag.owner) : undefined
+    };
+}
+
+function toTransferResponse(transfer: TransferRequest): TransferRequestResponseDto {
+    return {
+        id: transfer.id,
+        bag: toCoffeeBagResponse(transfer.bag),
+        sender: toPublicUser(transfer.sender),
+        recipient: toPublicUser(transfer.recipient)
+    };
+}
 
 
 export async function getAllCoffeeBags(req: Request, res: Response) {
@@ -48,7 +92,7 @@ export async function getAllCoffeeBags(req: Request, res: Response) {
         }
     });
 
-    res.json(coffeeBags);
+    res.json(coffeeBags.map(toCoffeeBagResponse));
 }
 
 export async function getSingleCoffeeBag(req: Request, res: Response) {
@@ -76,8 +120,117 @@ export async function getSingleCoffeeBag(req: Request, res: Response) {
         return;
     }
 
-    res.json(coffeeBag);
+    res.json(toCoffeeBagResponse(coffeeBag));
 }
+
+export async function createCoffeeBag(req: Request, res: Response) {
+
+    if (!req.user) {
+        res.status(401).json({
+            message: "Authentication required"
+        });
+        return;
+    }
+
+    // Validate request body
+    const validation = validateCreateCoffeeBag(req.body);
+
+    if (!validation.isValid) {
+        res.status(400).json({
+            errors: validation.errors
+        });
+        return;
+    }
+
+    const dto: CreateCoffeeBagDto = req.body;
+
+    // Retrieve owner
+    const owner = await userRepository.findOneBy({
+        id: req.user.id
+    });
+
+    if (!owner) {
+        res.status(404).json({
+            message: "User not found"
+        });
+        return;
+    }
+
+    // Create coffee bag
+    const coffeeBag = new CoffeeBag(
+        owner,
+        dto.bean,
+        dto.roaster,
+        dto.grams,
+        dto.bagFreshness
+    );
+
+    const savedCoffeeBag = await coffeeBagRepository.save(coffeeBag);
+
+    res.status(201).json(toCoffeeBagResponse(savedCoffeeBag));
+}
+
+export async function updateCoffeeBag(req: Request, res: Response) {
+
+    if (!req.user) {
+        res.status(401).json({
+            message: "Authentication required"
+        });
+        return;
+    }
+
+    const id = Number(req.params.id);
+
+    if (!Number.isInteger(id) || id <= 0) {
+        res.status(400).json({
+            message: "Invalid coffee bag ID"
+        });
+        return;
+    }
+
+    // Validate request body
+    const validation = validateUpdateCoffeeBag(req.body);
+
+    if (!validation.isValid) {
+        res.status(400).json({
+            errors: validation.errors
+        });
+        return;
+    }
+
+    const dto: UpdateCoffeeBagDto = req.body;
+
+    // Retrieve coffee bag
+    const coffeeBag = await coffeeBagRepository.findOne({
+        where: { id },
+        relations: { owner: true }
+    });
+
+    if (!coffeeBag) {
+        res.status(404).json({
+            message: "Coffee bag not found"
+        });
+        return;
+    }
+
+    // Check ownership
+    if (coffeeBag.owner?.id !== req.user.id) {
+        res.status(403).json({
+            message: "You cannot update this coffee bag"
+        });
+        return;
+    }
+
+    // Update provided fields
+    if (dto.finished !== undefined) {
+        coffeeBag.finished = dto.finished;
+    }
+
+    const updatedCoffeeBag = await coffeeBagRepository.save(coffeeBag);
+
+    res.status(200).json(toCoffeeBagResponse(updatedCoffeeBag));
+}
+
 
 export async function getAllTransferRequests(
     req: Request,
@@ -113,7 +266,7 @@ export async function getAllTransferRequests(
         }
     });
 
-    res.json(transferRequests);
+    res.json(transferRequests.map(toTransferResponse));
 }
 
 export async function createTransferRequest(req: Request, res: Response) {
@@ -125,21 +278,22 @@ export async function createTransferRequest(req: Request, res: Response) {
         return;
         }
 
-    const bagId = Number(req.body?.bagId);
-    const senderId = req.user.id;
-    const recipientId = Number(req.body?.recipientId);
+   // Validate request body
+    const validation = validateCreateTransferRequest(req.body);
 
-    // Validate IDs
-    if (
-        !Number.isInteger(bagId) || bagId <= 0 ||
-        !Number.isInteger(senderId) || senderId <= 0 ||
-        !Number.isInteger(recipientId) || recipientId <= 0
-    ) {
+    if (!validation.isValid) {
         res.status(400).json({
-            message: "All IDs must be valid positive integers"
+            errors: validation.errors
         });
         return;
     }
+
+    // Create DTO
+    const dto: CreateTransferRequestDto = req.body;
+
+    const bagId = dto.bagId;
+    const senderId = req.user.id;
+    const recipientId = dto.recipientId;
 
     // Retrieve models
     const coffeeBag = await coffeeBagRepository.findOne({
@@ -202,7 +356,7 @@ export async function createTransferRequest(req: Request, res: Response) {
 
     const savedTransfer = await transferRepository.save(transfer);
 
-    res.status(201).json(savedTransfer);
+    res.status(201).json(toTransferResponse(savedTransfer));
 }
 
 export async function deleteTransferRequest(req: Request, res: Response){

@@ -13,8 +13,9 @@
     <% groupOrders.forEach(order => { %>
         <div style="border: 1px solid black; padding: 1rem; margin-bottom: 1rem;">
             <h3>Group Order #<%= order.id %></h3>
-            <p><strong>Bean ID:</strong> <%= order.beanId %></p>
-            <p><strong>Starter ID:</strong> <%= order.starterId %></p>
+            <p><strong>Bean:</strong> <%= order.bean.name %></p>
+            <p><strong>Roaster:</strong> <%= order.bean.roaster %></p>
+            <p><strong>Started by:</strong> <%= order.starter.name %></p>
             <p><strong>Minimum Grams:</strong> <%= order.minimumGrams %> grams</p>
             <p><strong>Closing Date:</strong> <%= order.closingDate %></p>
             <p><strong>Status:</strong> <%= order.status %></p>
