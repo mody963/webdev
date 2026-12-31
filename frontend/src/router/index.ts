@@ -13,6 +13,7 @@ import ReserveGrinderScaleView from '@/views/ReserveGrinderScaleView.vue'
 import TheGrinderAndTheScales from '@/views/TheGrinderAndTheScales.vue'
 import TransferBag from '@/views/TransferBag.vue'
 import LoginView from '../views/LoginView.vue'
+import { useAuth } from '../composables/useAuth'
 
 
 const router = createRouter({
@@ -32,59 +33,86 @@ const router = createRouter({
     {
       path: '/group-orders',
       name: 'group-orders',
-      component: GroupOrdersView
+      component: GroupOrdersView,
+      meta: { requiresAuth: true }
     },
     {
       path: '/new-group-order',
       name: 'new-group-order',
-      component: NewGroupOrderView
+      component: NewGroupOrderView,
+      meta: { requiresAuth: true }
     },
     {
       path: '/tastings',
       name: 'tastings',
-      component: TastingsView
+      component: TastingsView,
+      meta: { requiresAuth: true }
     },
     {
       path: '/the-shelf',
       name: 'the-shelf',
-      component: TheShelfView
+      component: TheShelfView,
+      meta: { requiresAuth: true }
     },
     {
       path: '/write-brewnote/:bagId',
       name: 'write-brewnote',
-      component: WriteBrewNote
+      component: WriteBrewNote,
+      meta: { requiresAuth: true }
     },
     {
       path: '/view-brewnote/:bagId',
       name: 'ViewBrewNotes',
-      component: ViewBrewNote
+      component: ViewBrewNote,
+      meta: { requiresAuth: true }
     },
     {
       path: '/host-tasting',
       name: 'host-tasting',
-      component: HostTastingView
+      component: HostTastingView,
+      meta: { requiresAuth: true }
     },
     {
       path: '/cupping-room',
       name: 'cupping-room',
-      component: CuppingRoomView 
+      component: CuppingRoomView,
+      meta: { requiresAuth: true }
     },
     {
       path: '/the-grinder-and-the-scale',
       name: 'The Grinders And The Scales',
-      component: TheGrinderAndTheScales
+      component: TheGrinderAndTheScales,
+      meta: { requiresAuth: true }
     },
     {
       path: '/reserve-grinder-scale',
       name: 'reserve grinder scale',
-      component: ReserveGrinderScaleView
+      component: ReserveGrinderScaleView,
+      meta: { requiresAuth: true }
     },
     {
       path: '/transfers',
       name: 'Transfer-Coffee-Bag',
-      component: TransferBag
+      component: TransferBag,
+      meta: { requiresAuth: true }
     }
   ]
+})
+
+router.beforeEach((to, _from) => {
+
+    const { isLoggedIn } = useAuth()
+
+    const requiresAuth = to.matched.some(
+        record => record.meta.requiresAuth
+    )
+
+    if (requiresAuth && !isLoggedIn.value) {
+        return {
+            path: '/login',
+            query: { redirect: to.fullPath }
+        }
+    }
 })
 
 export default router
