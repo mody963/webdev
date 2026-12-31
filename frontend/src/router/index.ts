@@ -12,12 +12,18 @@ import CuppingRoomView from '@/views/CuppingRoomView.vue'
 import ReserveGrinderScaleView from '@/views/ReserveGrinderScaleView.vue'
 import TheGrinderAndTheScales from '@/views/TheGrinderAndTheScales.vue'
 import TransferBag from '@/views/TransferBag.vue'
+import LoginView from '../views/LoginView.vue'
 
 
 const router = createRouter({
   history: createWebHistory(),
 
   routes: [
+    {
+      path: '/login',
+      name: 'login',
+      component: LoginView
+    },
     {
       path: '/',
       name: 'main-menu',

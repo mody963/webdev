@@ -1,5 +1,17 @@
 <script setup lang="ts">
 import { RouterLink, RouterView } from 'vue-router'
+import { watch } from 'vue'
+import { useRouter } from 'vue-router'
+import { useAuth } from './composables/useAuth'
+
+const router = useRouter()
+const { isLoggedIn, logout } = useAuth()
+
+watch(isLoggedIn, (loggedIn) => {
+  if (!loggedIn) {
+    router.push('/login')
+  }
+})
 </script>
 
 <template>
@@ -24,6 +36,14 @@ import { RouterLink, RouterView } from 'vue-router'
         </li>
         <li class="right">
           <RouterLink to="/about">About</RouterLink>
+        </li>
+        <li>
+          <RouterLink v-if="!isLoggedIn" to="/login">
+            Login
+          </RouterLink>
+          <a v-else href="#" @click.prevent="logout">
+            Logout
+          </a>
         </li>
       </ul>
     </nav>
