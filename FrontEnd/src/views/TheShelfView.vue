@@ -1,10 +1,15 @@
 <script setup lang="ts">
+import { onMounted } from 'vue'
 import { useCoffeeBag } from '../composables/useCoffeeBags'
 import { useBagTransfers } from '../composables/useBagTransfers'
 
 const { incomingTransfers } = useBagTransfers()
 
-const { myBags } = useCoffeeBag()
+const { myBags, loading, error, fetchCoffeeBags } = useCoffeeBag()
+
+onMounted(async () => {
+  await fetchCoffeeBags()
+})
 </script>
 
 <template>
@@ -31,7 +36,11 @@ const { myBags } = useCoffeeBag()
         <h2>Your coffee</h2>
         </div>
 
-        <p v-if="myBags.length === 0">No coffee bags found.</p>
+        <p v-if="loading">Loading coffee bags...</p>
+
+        <p v-else-if="error">{{ error }}</p>
+
+        <p v-else-if="myBags.length === 0">No coffee bags found.</p>
 
         <article v-for="bag in myBags" :key="bag.id" class="card">
           <table class="data-table">
@@ -40,7 +49,7 @@ const { myBags } = useCoffeeBag()
               <tr><th>Bean</th><td>{{ bag.bean }}</td></tr>
               <tr><th>Roaster</th><td>{{ bag.roaster }}</td></tr>
               <tr><th>Grams</th><td>{{ bag.grams }}</td></tr>
-              <tr><th>Day of arrival</th><td>{{ bag.dayOfArival }}</td></tr>
+              <tr><th>Day of arrival</th><td>{{ bag.dayOfArival ?? 'Unknown' }}</td></tr>
               <tr><th>Bag freshness</th><td>{{ bag.bagFreshness }}</td></tr>
               <tr><th>Finished</th><td>{{ bag.finished ? 'Yes' : 'No' }}</td></tr>
             </tbody>
