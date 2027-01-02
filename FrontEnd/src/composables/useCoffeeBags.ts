@@ -1,4 +1,8 @@
-import type { CoffeeBag } from '../types/CoffeeBag.ts'
+import type {
+    CoffeeBag,
+    CreateCoffeeBagDto
+} from '../types/CoffeeBag.ts'
+
 import { ref, computed } from 'vue'
 import { useAuth } from './useAuth'
 import { useAPI } from './useAPI'
@@ -28,6 +32,7 @@ export function useCoffeeBag() {
         '/api/shelf/coffeebags'
       )
     } catch (err) {
+      coffeeBags.value = []
       error.value = err instanceof Error
         ? err.message
         : 'An unknown error occurred'
@@ -36,12 +41,36 @@ export function useCoffeeBag() {
     }
   }
 
-  function addCoffeeBag(data: Omit<CoffeeBag, 'id'>) {
-    const newCoffeeBag: CoffeeBag = {
-      id: Date.now(),
-      ...data
+  async function addCoffeeBag(data: CreateCoffeeBagDto) {
+
+    if (loading.value) return false
+
+    loading.value = true
+    error.value = null
+
+    try {
+      const created = await request<CoffeeBag>(
+        '/api/shelf/coffeebags',
+        {
+          method: 'POST',
+          body: JSON.stringify(data)
+        }
+      )
+
+      coffeeBags.value.push(created)
+
+      return true
+
+    } catch (err) {
+      error.value = err instanceof Error
+        ? err.message
+        : 'Could not create coffee bag'
+
+      return false
+
+    } finally {
+      loading.value = false
     }
-    coffeeBags.value.push(newCoffeeBag)
   }
 
   function updateCoffeeBag(updatedBag: CoffeeBag) {

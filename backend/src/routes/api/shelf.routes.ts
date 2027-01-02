@@ -7,10 +7,14 @@ import {
     createCoffeeBag,
     updateCoffeeBag,
     getAllTransferRequests,
-    getTransferRecipients,
     createTransferRequest,
-    deleteTransferRequest
+    deleteTransferRequest,
+    getTransferRecipients
 } from "../../controllers/api/shelf.controller.js";
+
+import {
+    getAvailableBeans
+} from "../../controllers/api/shelfbeans.controller.js";
 
 const router = Router();
 router.use(authenticateToken);
@@ -25,10 +29,12 @@ router.patch("/coffeebags/:id", updateCoffeeBag);
 
 router.get("/transfers", getAllTransferRequests);
 
-router.get("/recipients", getTransferRecipients);
-
 router.post("/transfers", createTransferRequest);
 
 router.delete("/transfers/:id", deleteTransferRequest);
+
+router.get("/recipients", getTransferRecipients);
+
+router.get("/beans", getAvailableBeans);
 
 export default router;
