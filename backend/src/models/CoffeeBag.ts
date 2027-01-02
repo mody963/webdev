@@ -7,6 +7,7 @@ import {
 } from "typeorm";
 
 import { User } from "./User.js";
+import { Bean } from "./Bean.js";
 
 @Entity()
 export class CoffeeBag {
@@ -20,33 +21,46 @@ export class CoffeeBag {
     @JoinColumn({ name: "owner" })
     owner: User;
 
-    @Column("text")
-    bean: string;
-
-    @Column("text")
-    roaster: string;
+    @ManyToOne(() => Bean, {
+        nullable: false
+    })
+    @JoinColumn({ name: "beanId" })
+    bean: Bean;
 
     @Column("integer")
     grams: number;
 
-    @Column("text")
-    bagFreshness: string;
+    @Column("date")
+    dayOfArrival: string;
 
     @Column("boolean", { default: false })
     finished: boolean;
 
     constructor(
         owner: User,
-        bean: string,
-        roaster: string,
+        bean: Bean,
         grams: number,
-        bagFreshness: string
+        dayOfArrival: string
     ) {
         this.owner = owner;
         this.bean = bean;
-        this.roaster = roaster;
         this.grams = grams;
-        this.bagFreshness = bagFreshness;
+        this.dayOfArrival = dayOfArrival;
         this.finished = false;
+    }
+
+    get bagFreshness(): string {
+        const arrivalDate = new Date(this.dayOfArrival);
+
+        const expirationDate = new Date(arrivalDate.getTime());
+
+        expirationDate.setUTCDate(
+            expirationDate.getUTCDate() +
+            this.bean.freshnessWindow * 7
+        );
+
+        return new Date() < expirationDate
+            ? "Fresh"
+            : "Past its best";
     }
 }

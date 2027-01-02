@@ -392,3 +392,62 @@ Authorization: Bearer {{willemToken}}
 ### Get transfer recipients (expect 200)
 GET {{baseUrl}}/shelf/recipients
 Authorization: Bearer {{willemToken}}
+
+### Get all coffee bags (expect 200)
+GET {{baseUrl}}/shelf/coffeebags
+Authorization: Bearer {{willemToken}}
+
+### Create fresh coffee bag (expect 201)
+# @name createFreshBag
+POST {{baseUrl}}/shelf/coffeebags
+Authorization: Bearer {{willemToken}}
+Content-Type: application/json
+
+{
+    "beanId": 1,
+    "grams": 250,
+    "dayOfArrival": "2027-01-02"
+}
+
+### Create old coffee bag (expect 201)
+POST {{baseUrl}}/shelf/coffeebags
+Authorization: Bearer {{willemToken}}
+Content-Type: application/json
+
+{
+    "beanId": 1,
+    "grams": 250,
+    "dayOfArrival": "2026-01-01"
+}
+
+### Non-existent bean (expect 404)
+POST {{baseUrl}}/shelf/coffeebags
+Authorization: Bearer {{willemToken}}
+Content-Type: application/json
+
+{
+    "beanId": 9999,
+    "grams": 250,
+    "dayOfArrival": "2027-01-02"
+}
+
+### Invalid arrival date (expect 400)
+POST {{baseUrl}}/shelf/coffeebags
+Authorization: Bearer {{willemToken}}
+Content-Type: application/json
+
+{
+    "beanId": 1,
+    "grams": 250,
+    "dayOfArrival": "2027-02-31"
+}
+
+### Missing arrival date (expect 400)
+POST {{baseUrl}}/shelf/coffeebags
+Authorization: Bearer {{willemToken}}
+Content-Type: application/json
+
+{
+    "beanId": 1,
+    "grams": 250
+}

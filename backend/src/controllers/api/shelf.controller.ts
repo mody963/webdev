@@ -6,6 +6,7 @@ import { AppDataSource } from "../../data-source.js";
 import { CoffeeBag } from "../../models/CoffeeBag.js";
 import { TransferRequest } from "../../models/TransferRequest.js";
 import { User } from "../../models/User.js";
+import { Bean } from "../../models/Bean.js";
 
 import type {
     CreateTransferRequestDto,
@@ -26,6 +27,7 @@ import type { UserResponseDto } from "../../dtos/user.dto.js";
 const coffeeBagRepository = AppDataSource.getRepository(CoffeeBag);
 const transferRepository = AppDataSource.getRepository(TransferRequest);
 const userRepository = AppDataSource.getRepository(User);
+const beanRepository = AppDataSource.getRepository(Bean);
 
 function toPublicUser(user: User): UserResponseDto {
     return {
@@ -39,9 +41,11 @@ function toPublicUser(user: User): UserResponseDto {
 function toCoffeeBagResponse(bag: CoffeeBag): CoffeeBagResponseDto {
     return {
         id: bag.id,
-        bean: bag.bean,
-        roaster: bag.roaster,
+        beanId: bag.bean.id,
+        bean: bag.bean.name,
+        roaster: bag.bean.roaster,
         grams: bag.grams,
+        dayOfArrival: bag.dayOfArrival,
         bagFreshness: bag.bagFreshness,
         finished: bag.finished,
         owner: bag.owner ? toPublicUser(bag.owner) : undefined
@@ -82,13 +86,16 @@ export async function getAllCoffeeBags(req: Request, res: Response) {
     // Partial filtering by bean
     if (typeof req.query.bean === "string") {
 
-        filters.bean = Like(`%${req.query.bean}%`);
+        filters.bean = {
+            name: Like(`%${req.query.bean}%`)
+        };
     }
 
     const coffeeBags = await coffeeBagRepository.find({
         where: filters,
         relations: {
-            owner: true
+            owner: true,
+            bean: true
         }
     });
 
@@ -109,7 +116,8 @@ export async function getSingleCoffeeBag(req: Request, res: Response) {
     const coffeeBag = await coffeeBagRepository.findOne({
         where: { id },
         relations: {
-            owner: true
+            owner: true,
+            bean: true
         }
     });
 
@@ -156,13 +164,24 @@ export async function createCoffeeBag(req: Request, res: Response) {
         return;
     }
 
+    // Retrieve bean
+    const bean = await beanRepository.findOneBy({
+        id: dto.beanId
+    });
+
+    if (!bean) {
+        res.status(404).json({
+            message: "Bean not found"
+        });
+        return;
+    }
+
     // Create coffee bag
     const coffeeBag = new CoffeeBag(
         owner,
-        dto.bean,
-        dto.roaster,
+        bean,
         dto.grams,
-        dto.bagFreshness
+        dto.dayOfArrival
     );
 
     const savedCoffeeBag = await coffeeBagRepository.save(coffeeBag);
@@ -203,7 +222,10 @@ export async function updateCoffeeBag(req: Request, res: Response) {
     // Retrieve coffee bag
     const coffeeBag = await coffeeBagRepository.findOne({
         where: { id },
-        relations: { owner: true }
+        relations: {
+            owner: true,
+            bean: true
+        }
     });
 
     if (!coffeeBag) {
@@ -258,9 +280,12 @@ export async function getAllTransferRequests(
     }
 
     const transferRequests = await transferRepository.find({
-        where: filters,
+        where: req.user.role === "admin" ? {} : filters,
         relations: {
-            bag: true,
+            bag: {
+                bean: true,
+                owner: true
+            },
             sender: true,
             recipient: true
         }
@@ -268,17 +293,18 @@ export async function getAllTransferRequests(
 
     res.json(transferRequests.map(toTransferResponse));
 }
-    export async function getTransferRecipients(req: Request, res: Response) {
 
-        const users = await userRepository.find({
-            select: {
-                id: true,
-                name: true
-            }
-        });
+export async function getTransferRecipients(req: Request, res: Response) {
 
-        res.json(users);
-    }
+    const users = await userRepository.find({
+        select: {
+            id: true,
+            name: true
+        }
+    });
+
+    res.json(users);
+}
 
 export async function createTransferRequest(req: Request, res: Response) {
 
@@ -287,9 +313,9 @@ export async function createTransferRequest(req: Request, res: Response) {
             message: "Authentication required"
         });
         return;
-        }
+    }
 
-   // Validate request body
+    // Validate request body
     const validation = validateCreateTransferRequest(req.body);
 
     if (!validation.isValid) {
@@ -309,7 +335,10 @@ export async function createTransferRequest(req: Request, res: Response) {
     // Retrieve models
     const coffeeBag = await coffeeBagRepository.findOne({
         where: { id: bagId },
-        relations: { owner: true }
+        relations: {
+            owner: true,
+            bean: true
+        }
     });
 
     const sender = await userRepository.findOneBy({
@@ -425,4 +454,3 @@ export async function deleteTransferRequest(req: Request, res: Response){
         message: "Transfer request successfully deleted"
     });
 }
-
