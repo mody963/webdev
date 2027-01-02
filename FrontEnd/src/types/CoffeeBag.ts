@@ -5,8 +5,8 @@ export interface CoffeeBag {
   owner: User
   bean: string
   roaster: string
-  grams: string
-  dayOfArival: string
+  grams: number
+  dayOfArival?: string
   bagFreshness: string
   finished: boolean
 }

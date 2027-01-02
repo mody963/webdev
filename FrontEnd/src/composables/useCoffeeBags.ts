@@ -1,52 +1,41 @@
 import type { CoffeeBag } from '../types/CoffeeBag.ts'
-import { ref, watch, computed } from 'vue'
-import { useUser } from './useUser'
+import { ref, computed } from 'vue'
+import { useAuth } from './useAuth'
+import { useAPI } from './useAPI'
 
-const coffeeBags = ref<CoffeeBag[]>(
-  JSON.parse(localStorage.getItem('coffeeBags') || '[]')
-)
-if (coffeeBags.value.length === 0) {
-    coffeeBags.value = [
-        {
-            id: 1,
-            owner: { id: 1, name: "Jurn" },
-            bean: "Robusta",
-            roaster: "Giraffe Coffee Roasters",
-            grams: "500",
-            dayOfArival: "13-10-2026",
-            bagFreshness: "Fresh",
-            finished: false
-        },
-        {
-            id: 2,
-            owner: { id: 2, name: "Karlijn" },
-            bean: "Arabica",
-            roaster: "Giraffe Coffee Roasters",
-            grams: "400",
-            dayOfArival: "12-10-2026",
-            bagFreshness: "Fresh",
-            finished: false
-        }
-    ]
-}
-
-watch(
-  coffeeBags,
-  (latest) => {
-    localStorage.setItem('coffeeBags', JSON.stringify(latest))
-  },
-  { deep: true }
-)
-
-const { currentUser } = useUser()
-
-const myBags = computed(() =>
-    coffeeBags.value.filter(
-        bag => bag.owner.id === currentUser.value.id
-    )
-)
+const coffeeBags = ref<CoffeeBag[]>([])
+const loading = ref(false)
+const error = ref<string | null>(null)
 
 export function useCoffeeBag() {
+
+  const { request } = useAPI()
+  const { userId } = useAuth()
+
+  const myBags = computed(() =>
+    coffeeBags.value.filter(
+      bag => bag.owner.id === userId.value
+    )
+  )
+
+  async function fetchCoffeeBags() {
+
+    loading.value = true
+    error.value = null
+
+    try {
+      coffeeBags.value = await request<CoffeeBag[]>(
+        '/api/shelf/coffeebags'
+      )
+    } catch (err) {
+      error.value = err instanceof Error
+        ? err.message
+        : 'An unknown error occurred'
+    } finally {
+      loading.value = false
+    }
+  }
+
   function addCoffeeBag(data: Omit<CoffeeBag, 'id'>) {
     const newCoffeeBag: CoffeeBag = {
       id: Date.now(),
@@ -57,12 +46,13 @@ export function useCoffeeBag() {
 
   function updateCoffeeBag(updatedBag: CoffeeBag) {
     const index = coffeeBags.value.findIndex(
-        bag => bag.id === updatedBag.id
+      bag => bag.id === updatedBag.id
     )
+
     if (index !== -1) {
-        coffeeBags.value[index] = updatedBag
+      coffeeBags.value[index] = updatedBag
     }
-    }
+  }
 
   function deleteCoffeeBag(id: number) {
     coffeeBags.value = coffeeBags.value.filter(
@@ -73,6 +63,9 @@ export function useCoffeeBag() {
   return {
     myBags,
     coffeeBags,
+    loading,
+    error,
+    fetchCoffeeBags,
     addCoffeeBag,
     updateCoffeeBag,
     deleteCoffeeBag
