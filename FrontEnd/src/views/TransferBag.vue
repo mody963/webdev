@@ -13,8 +13,10 @@ const {
     incomingTransfers,
     createTransfer,
     acceptTransfer,
+    fetchTransfers,
     declineTransfer,
-    fetchTransfers
+    cancellableTransfers,
+    deleteTransfer,
 } = useBagTransfers()
 
 const selectedBagId = ref(0)
@@ -53,13 +55,23 @@ function acceptRequest(requestId: number) {
         : 'Could not accept transfer.'
 }
 
-// Decline transfer request
+// decline transfer request
 function declineRequest(requestId: number) {
     const success = declineTransfer(requestId)
-
-    message.value = success
+     message.value = success
         ? 'Transfer declined.'
         : 'Could not decline transfer.'
+}
+
+
+// cancel send out transfer request
+async function cancelRequest(requestId: number) {
+
+    const success = await deleteTransfer(requestId)
+
+    message.value = success
+        ? 'Transfer request cancelled!'
+        : 'Could not cancel transfer request.'
 }
 
 // Get coffee bag information
@@ -200,6 +212,35 @@ onMounted(async () => {
                         @click="declineRequest(request.id)"
                     >
                         Decline
+                    </button>
+                </article>
+            </section>
+
+            <section>
+                <h2>Cancellable transfer requests</h2>
+
+                <p v-if="cancellableTransfers.length === 0">
+                    You have no transfer requests to cancel.
+                </p>
+
+                <article
+                    v-for="request in cancellableTransfers"
+                    :key="request.id"
+                    class="card"
+                >
+                    <h3>{{ getBagName(request.bagId) }}</h3>
+
+                    <p>
+                        <strong>To:</strong>
+                        {{ getSenderName(request.toUserId) }}
+                    </p>
+
+                    <button
+                        type="button"
+                        class="button-primary"
+                        @click="cancelRequest(request.id)"
+                    >
+                        Cancel transfer
                     </button>
                 </article>
             </section>

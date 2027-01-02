@@ -24,7 +24,7 @@ const error = ref<string | null>(null)
 export function useBagTransfers() {
 
     const { request } = useAPI()
-    const { userId } = useAuth()
+    const { userId, isAdmin } = useAuth()
 
     const incomingTransfers = computed(() =>
         transfers.value.filter(
@@ -33,6 +33,14 @@ export function useBagTransfers() {
                 transfer.status === 'pending'
         )
     )
+
+    const cancellableTransfers = computed(() =>
+    transfers.value.filter(
+        transfer =>
+            transfer.fromUserId === userId.value ||
+            isAdmin.value
+    )
+)
 
     async function fetchTransfers() {
 
@@ -102,6 +110,38 @@ export function useBagTransfers() {
         return false
     }
 
+    async function deleteTransfer(id: number) {
+        if (loading.value) return false
+
+        loading.value = true
+        error.value = null
+
+        try {
+            await request<{ message: string }>(
+                `/api/shelf/transfers/${id}`,
+                {
+                    method: 'DELETE'
+                }
+            )
+
+            transfers.value = transfers.value.filter(
+                transfer => transfer.id !== id
+            )
+
+            return true
+
+        } catch (err) {
+            error.value = err instanceof Error
+                ? err.message
+                : 'Could not delete transfer request'
+
+            return false
+
+        } finally {
+            loading.value = false
+        }
+    }
+
     return {
         transfers,
         incomingTransfers,
@@ -110,6 +150,8 @@ export function useBagTransfers() {
         fetchTransfers,
         createTransfer,
         acceptTransfer,
-        declineTransfer
+        declineTransfer,
+        cancellableTransfers,
+        deleteTransfer,
     }
 }
