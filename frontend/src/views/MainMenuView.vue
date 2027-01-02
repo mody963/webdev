@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { useUser } from '../composables/useUser'
+import { useAuth } from '../composables/useAuth'
 
-const { users, currentUser, setCurrentUser } = useUser()
+const { isLoggedIn } = useAuth()
 </script>
 
 
@@ -9,27 +9,9 @@ const { users, currentUser, setCurrentUser } = useUser()
   <main>
     <h1>Main Menu</h1>
 
-    <p>Current user: {{ currentUser?.name }}</p>
+    <p v-if="isLoggedIn">You are logged in.</p>
+    <p v-else>Please log in.</p>
 
-        <select
-            :value="currentUser?.id"
-            @change="(event) => {
-                const selectedId = Number((event.target as HTMLSelectElement).value)
-                const selectedUser = users.find(user => user.id === selectedId)
-
-                if (selectedUser) {
-                    setCurrentUser(selectedUser)
-                }
-            }"
-        >
-            <option
-                v-for="user in users"
-                :key="user.id"
-                :value="user.id"
-            >
-                {{ user.name }}
-            </option>
-        </select>
     <hr>
 
     <p>

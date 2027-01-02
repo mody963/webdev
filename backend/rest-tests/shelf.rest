@@ -388,3 +388,7 @@ Content-Type: application/json
 ### Verify coffee bag update (expect 200)
 GET {{baseUrl}}/shelf/coffeebags/{{newBagId}}
 Authorization: Bearer {{willemToken}}
+
+### Get transfer recipients (expect 200)
+GET {{baseUrl}}/shelf/recipients
+Authorization: Bearer {{willemToken}}

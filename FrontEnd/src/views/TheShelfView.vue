@@ -3,12 +3,13 @@ import { onMounted } from 'vue'
 import { useCoffeeBag } from '../composables/useCoffeeBags'
 import { useBagTransfers } from '../composables/useBagTransfers'
 
-const { incomingTransfers } = useBagTransfers()
+const { incomingTransfers, fetchTransfers } = useBagTransfers()
 
 const { myBags, loading, error, fetchCoffeeBags } = useCoffeeBag()
 
 onMounted(async () => {
-  await fetchCoffeeBags()
+    await fetchCoffeeBags()
+    await fetchTransfers()
 })
 </script>
 

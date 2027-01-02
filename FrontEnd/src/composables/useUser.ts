@@ -1,39 +1,38 @@
 import type { User } from '../types/User.ts'
-import { ref, watch } from 'vue'
+import { ref } from 'vue'
+import { useAPI } from './useAPI'
 
-const users = ref<User[]>(
-  JSON.parse(localStorage.getItem('users') || '[]')
-)
-
-
-if (users.value.length === 0) {
-    users.value = [
-        { id: 1, name: 'Jurn' },
-        { id: 2, name: 'Karlijn' }
-    ]
-}
-
-watch(users, (newUsers) => {
-    localStorage.setItem('users', JSON.stringify(newUsers))
-}, { deep: true })
-
-const currentUser = ref<User>(
-    JSON.parse(localStorage.getItem('currentUser') || 'null') || users.value[0]
-)
-
-
-watch(currentUser, (newUser) => {
-    localStorage.setItem('currentUser', JSON.stringify(newUser))
-})
-
-function setCurrentUser(user: User) {
-    currentUser.value = user
-}
+const users = ref<User[]>([])
+const loading = ref(false)
+const error = ref<string | null>(null)
 
 export function useUser() {
+
+    const { request } = useAPI()
+
+    async function fetchUsers() {
+
+        loading.value = true
+        error.value = null
+
+        try {
+            users.value = await request<User[]>(
+                '/api/shelf/recipients'
+            )
+        } catch (err) {
+            users.value = []
+            error.value = err instanceof Error
+                ? err.message
+                : 'An unknown error occurred'
+        } finally {
+            loading.value = false
+        }
+    }
+
     return {
         users,
-        currentUser,
-        setCurrentUser
+        loading,
+        error,
+        fetchUsers
     }
 }

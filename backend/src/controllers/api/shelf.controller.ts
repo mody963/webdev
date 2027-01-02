@@ -268,6 +268,17 @@ export async function getAllTransferRequests(
 
     res.json(transferRequests.map(toTransferResponse));
 }
+    export async function getTransferRecipients(req: Request, res: Response) {
+
+        const users = await userRepository.find({
+            select: {
+                id: true,
+                name: true
+            }
+        });
+
+        res.json(users);
+    }
 
 export async function createTransferRequest(req: Request, res: Response) {
 

@@ -7,6 +7,7 @@ import {
     createCoffeeBag,
     updateCoffeeBag,
     getAllTransferRequests,
+    getTransferRecipients,
     createTransferRequest,
     deleteTransferRequest
 } from "../../controllers/api/shelf.controller.js";
@@ -23,6 +24,8 @@ router.post("/coffeebags", createCoffeeBag);
 router.patch("/coffeebags/:id", updateCoffeeBag);
 
 router.get("/transfers", getAllTransferRequests);
+
+router.get("/recipients", getTransferRecipients);
 
 router.post("/transfers", createTransferRequest);
 

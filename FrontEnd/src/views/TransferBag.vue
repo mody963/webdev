@@ -1,18 +1,20 @@
-
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
+import { useAuth } from '../composables/useAuth'
 import { useCoffeeBag } from '../composables/useCoffeeBags'
 import { useUser } from '../composables/useUser'
 import { useBagTransfers } from '../composables/useBagTransfers'
 
-const { myBags, coffeeBags } = useCoffeeBag()
-const { currentUser, users } = useUser()
+const { myBags, coffeeBags, fetchCoffeeBags } = useCoffeeBag()
+const { users, fetchUsers } = useUser()
+const { userId } = useAuth()
 
 const {
     incomingTransfers,
     createTransfer,
     acceptTransfer,
-    declineTransfer
+    declineTransfer,
+    fetchTransfers
 } = useBagTransfers()
 
 const selectedBagId = ref(0)
@@ -20,13 +22,15 @@ const selectedRecipientId = ref(0)
 
 const availableRecipients = computed(() =>
     users.value.filter(
-        user => user.id !== currentUser.value.id
+        user => user.id !== userId.value
     )
 )
+
 const message = ref('')
 
-function requestTransfer() {
-    const success = createTransfer(
+async function requestTransfer() {
+
+    const success = await createTransfer(
         selectedBagId.value,
         selectedRecipientId.value
     )
@@ -73,6 +77,13 @@ function getSenderName(userId: number) {
         user => user.id === userId
     )?.name ?? 'Unknown user'
 }
+
+onMounted(async () => {
+    await fetchUsers()
+    await fetchCoffeeBags()
+    await fetchTransfers()
+})
+
 </script>
 
 <template>
@@ -139,6 +150,7 @@ function getSenderName(userId: number) {
                         </option>
                     </select>
                     </div>
+
                     <button
                         type="button"
                         class="button-primary"

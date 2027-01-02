@@ -1,7 +1,6 @@
-
-import { ref, watch, computed } from 'vue'
-import { useUser } from './useUser'
-import { useCoffeeBag } from './useCoffeeBags.ts'
+import { ref, computed } from 'vue'
+import { useAuth } from './useAuth'
+import { useAPI } from './useAPI'
 
 interface BagTransfer {
     id: number
@@ -11,134 +10,104 @@ interface BagTransfer {
     status: 'pending' | 'accepted' | 'declined'
 }
 
-const transfers = ref<BagTransfer[]>(
-    JSON.parse(localStorage.getItem('bagTransfers') || '[]')
-)
-
-watch(
-    transfers,
-    (latest) => {
-        localStorage.setItem('bagTransfers', JSON.stringify(latest))
-    },
-    { deep: true }
-)
-
-const { currentUser, users } = useUser()
-const { coffeeBags, updateCoffeeBag } = useCoffeeBag()
-
-const incomingTransfers = computed(() =>
-    transfers.value.filter(
-        transfer =>
-            transfer.toUserId === currentUser.value.id &&
-            transfer.status === 'pending'
-    )
-)
-
-
-
-function createTransfer(bagId: number, toUserId: number) {
-
-    const bag = coffeeBags.value.find(
-        bag => bag.id === bagId
-    )
-
-    if (!bag || bag.owner.id !== currentUser.value.id) {
-        return false
-    }
-    const alreadyPending = transfers.value.some(
-    transfer =>
-        transfer.bagId === bagId &&
-        transfer.status === 'pending'
-    )
-
-    if (alreadyPending) {
-        return false
-    }
-
-    const newOwner = users.value.find(
-        user => user.id === toUserId
-    )
-
-    if (!newOwner || newOwner.id === currentUser.value.id) {
-        return false
-    }
-
-    const newTransfer: BagTransfer = {
-        id: Date.now(),
-        bagId: bagId,
-        fromUserId: currentUser.value.id,
-        toUserId: newOwner.id,
-        status: 'pending'
-    }
-
-    transfers.value.push(newTransfer)
-
-    return true
+interface TransferResponse {
+    id: number
+    bag: { id: number }
+    sender: { id: number }
+    recipient: { id: number }
 }
 
-// Accept an incoming transfer request
-function acceptTransfer(requestId: number) {
-
-    const transfer = transfers.value.find(
-        transfer => transfer.id === requestId
-    )
-
-    if (
-        !transfer ||
-        transfer.toUserId !== currentUser.value.id ||
-        transfer.status !== 'pending'
-    ) {
-        return false
-    }
-
-    const bag = coffeeBags.value.find(
-        bag => bag.id === transfer.bagId
-    )
-
-    // Check if bag still belongs to original owner
-    if (!bag || bag.owner.id !== transfer.fromUserId) {
-        return false
-    }
-    const newOwner = users.value.find(
-        user => user.id === transfer.toUserId
-    )
-
-    if (!newOwner) {
-        return false
-    }
-
-    updateCoffeeBag({
-        ...bag,
-        owner: newOwner
-    })
-
-    transfer.status = 'accepted'
-
-    return true
-}
-
-function declineTransfer(requestId: number) {
-
-    const transfer = transfers.value.find(
-        transfer => transfer.id === requestId
-    )
-
-    if (
-        !transfer ||
-        transfer.toUserId !== currentUser.value.id ||
-        transfer.status !== 'pending'
-    ) {
-        return false
-    }
-    transfer.status = 'declined'
-
-    return true
-}
+const transfers = ref<BagTransfer[]>([])
+const loading = ref(false)
+const error = ref<string | null>(null)
 
 export function useBagTransfers() {
+
+    const { request } = useAPI()
+    const { userId } = useAuth()
+
+    const incomingTransfers = computed(() =>
+        transfers.value.filter(
+            transfer =>
+                transfer.toUserId === userId.value &&
+                transfer.status === 'pending'
+        )
+    )
+
+    async function fetchTransfers() {
+
+        loading.value = true
+        error.value = null
+        transfers.value = []
+
+        try {
+            const response = await request<TransferResponse[]>(
+                '/api/shelf/transfers'
+            )
+
+            transfers.value = response.map(transfer => ({
+                id: transfer.id,
+                bagId: transfer.bag.id,
+                fromUserId: transfer.sender.id,
+                toUserId: transfer.recipient.id,
+                status: 'pending'
+            }))
+
+        } catch (err) {
+            error.value = err instanceof Error
+                ? err.message
+                : 'An unknown error occurred'
+        } finally {
+            loading.value = false
+        }
+    }
+
+
+    async function createTransfer(bagId: number, toUserId: number) {
+        if (loading.value) return false
+
+        loading.value = true
+        error.value = null
+
+        try {
+            await request<TransferResponse>('/api/shelf/transfers', {
+                method: 'POST',
+                body: JSON.stringify({
+                    bagId: bagId,
+                    recipientId: toUserId
+                })
+            })
+
+            await fetchTransfers()
+
+            return true
+
+        } catch (err) {
+            error.value = err instanceof Error
+                ? err.message
+                : 'Could not create transfer request'
+
+            return false
+
+        } finally {
+            loading.value = false
+        }
+    }
+
+    function acceptTransfer(_requestId: number) {
+        return false
+    }
+
+    function declineTransfer(_requestId: number) {
+        return false
+    }
+
     return {
         transfers,
         incomingTransfers,
+        loading,
+        error,
+        fetchTransfers,
         createTransfer,
         acceptTransfer,
         declineTransfer
